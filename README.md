@@ -40,7 +40,7 @@ python3 app.py              # 默认 127.0.0.1:3000
 | `LLM_MODEL` | `deepseek-chat` | 文本模型名 |
 | `LLM_VISION_MODEL` | 空 | 多模态模型名；留空则泳道图不读图 |
 | `LLM_REASONING_EFFORT` | `max` | 推理档位，非推理模型可忽略 |
-| `CG_USER` / `CG_PASSWORD_HASH` | `tester` / 空 | 单账号；哈希为空则网页登录不可用 |
+| `CG_USER` / `CG_PASSWORD_HASH` | `admin` / 空 | 单账号；哈希为空则网页登录不可用 |
 | `CG_BIND` / `CG_PORT` | `127.0.0.1` / `3000` | 默认只听本机 |
 | `CG_DEMO_USER` / `CG_DEMO_DAILY_RUNS` | `demo` / `3` | 可选访客账号，独立口令与配额 |
 
@@ -70,11 +70,13 @@ tools/scan_sensitive.py # 提交前脱敏扫描（开发自用）
 - 单账号口令登录，不是多租户系统；对外暴露请自行加反向代理与 HTTPS。
 - `tools/scan_sensitive.py` 用于提交前自查，`denylist.txt` 已被忽略，只在本地存在。
 
-## 七、输入与部署都不是绑定的
+## 七、跑在哪、用谁的模型
 
-**输入**：任何来源的 PRD 都能进——飞书、语雀、Confluence、本地 Word 导出的 `.docx` 最稳（删除线逐字精确），也可以直接粘贴正文。附带的浏览器插件只针对飞书，属于可选项。
+**跑在本机。** 默认只监听 `127.0.0.1:3000`，产物（`.xmind`、`.html`）通过浏览器直接下载到本地。不提供任何线上地址，也不依赖任何云厂商。需要远程访问，自己准备机器并加反向代理与 HTTPS——那是使用者自己的选择。
 
-**部署**：默认本机 `127.0.0.1:3000` 单进程；也可以放云主机、容器、内网服务器。作者的默认环境是 Linux 云主机加 systemd，但这只是参考配置，不是要求。对外暴露请自行加反向代理与 HTTPS。
+**模型自己接。** 工具不带任何额度。填自己的 `LLM_API_KEY` 接厂商 API，或把 `LLM_BASE_URL` 指向你自己的 agent / 网关（只要暴露 OpenAI 兼容的 `/chat/completions`，本地 vLLM、Ollama、自建服务都行）。
+
+**输入不限来源。** 飞书、语雀、Confluence、本地 Word 导出的 `.docx` 最稳（删除线逐字精确），也可以直接粘贴正文。附带的浏览器插件只针对飞书，属于可选项。
 
 ## 八、License
 

@@ -78,7 +78,7 @@ LLM_MODEL = os.environ.get("LLM_MODEL", "deepseek-chat")
 # 推理档位 fixed=max（用户 2026-11-30 指定）。可用 low/high/max，默认 high。
 REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", "max")
 VISION_MODEL = os.environ.get("LLM_VISION_MODEL", "")   # 留空则不读图
-USERNAME = os.environ.get("CG_USER", "tester")
+USERNAME = os.environ.get("CG_USER", "admin")
 PASSWORD_HASH = os.environ.get("CG_PASSWORD_HASH", "")
 MAX_INPUT_CHARS = 60000
 SESSION_TTL = 12 * 3600
@@ -1371,7 +1371,7 @@ def main() -> None:
     srv.daemon_threads = True
     _cleanup_once()  # 启动先清一遍，重启也能立刻生效
     threading.Thread(target=_cleanup_loop, daemon=True).start()
-    print(f"case-gen listening on {BIND}:{PORT} model={LLM_MODEL} "
+    print(f"prd-workbench listening on {BIND}:{PORT} model={LLM_MODEL} "
           f"retention={RETENTION_SECONDS//3600}h bridge={BRIDGE_TOKEN_FILE}", flush=True)
     try:
         srv.serve_forever()
