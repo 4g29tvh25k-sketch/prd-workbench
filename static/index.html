@@ -147,18 +147,18 @@
   <div class="card">
     <h2>第一步 · 提供 PRD</h2>
     <div class="tabs">
-      <div class="tab on" data-pane="paste">从飞书复制粘贴</div>
+      <div class="tab on" data-pane="paste">粘贴正文</div>
       <div class="tab" data-pane="docx">上传 docx</div>
-      <div class="tab" data-pane="plain">纯文本 / 飞书链接</div>
+      <div class="tab" data-pane="plain">纯文本 / 文档链接</div>
     </div>
 
     <div class="pane on" id="pane-paste">
       <div class="banner ok" style="margin-bottom:12px">
-        最稳的一条路：在飞书里点「··· → 下载 → Word(.docx)」，再传上来。删除线会被逐字精确识别。<br>
-        赶时间的话也可以直接在飞书里全选复制，粘到下面这个框里。
+        最稳的一条路：把文档导出为 Word(.docx) 再传上来，删除线会被逐字精确识别。飞书、语雀、Confluence、本地 Word 都适用。<br>
+        赶时间的话也可以直接全选复制，粘到下面这个框里。
       </div>
       <div class="pastebox" id="pastebox" contenteditable="true"
-           data-ph="在这里按 Ctrl+V 粘贴飞书文档内容…"></div>
+           data-ph="在这里按 Ctrl+V 粘贴 PRD 正文…"></div>
       <div class="row" style="margin-top:12px">
         <span class="chip" id="pasteStat" style="display:none"></span>
         <button class="ghost" id="clearPaste" style="padding:6px 12px;font-size:12px">清空</button>
@@ -180,7 +180,7 @@
       <div class="banner warn" style="margin-bottom:12px">
         这条路拿不到删除线信息，生成结果会标注「未验证删除线」，需要人工复核。能上传 docx 就别用这条。
       </div>
-      <textarea id="plain" placeholder="粘贴纯文本 PRD，或只贴一个飞书链接（仅作记录，服务端不代读）。"></textarea>
+      <textarea id="plain" placeholder="粘贴纯文本 PRD，或只贴一个文档链接（仅作记录，服务端不代读）。"></textarea>
     </div>
 
     <div class="row" style="margin-top:18px">
@@ -203,18 +203,18 @@
   <div class="card">
     <h2>第一步 · 提供 PRD</h2>
     <div class="tabs" id="swTabs">
-      <div class="tab on" data-swpane="paste">从飞书复制粘贴</div>
+      <div class="tab on" data-swpane="paste">粘贴正文</div>
       <div class="tab" data-swpane="docx">上传 docx</div>
-      <div class="tab" data-swpane="plain">纯文本 / 飞书链接</div>
+      <div class="tab" data-swpane="plain">纯文本 / 文档链接</div>
     </div>
 
     <div class="pane on" id="swpane-paste">
       <div class="banner ok" style="margin-bottom:12px">
-        最稳的一条路：在飞书里点「··· → 下载 → Word(.docx)」，再切到「上传 docx」。删除线会被逐字精确识别。<br>
-        赶时间的话也可以直接在飞书里全选复制，粘到下面这个框里。
+        最稳的一条路：把文档导出为 Word(.docx) 再上传，删除线会被逐字精确识别。飞书、语雀、Confluence、本地 Word 都适用。<br>
+        赶时间的话也可以直接全选复制，粘到下面这个框里。
       </div>
       <div class="pastebox" id="swPaste" contenteditable="true"
-           data-ph="在这里按 Ctrl+V 粘贴飞书文档内容…"></div>
+           data-ph="在这里按 Ctrl+V 粘贴 PRD 正文…"></div>
       <div class="row" style="margin-top:12px">
         <span class="chip" id="swStat" style="display:none"></span>
         <button class="ghost" id="swClear" style="padding:6px 12px;font-size:12px">清空</button>
@@ -236,7 +236,7 @@
       <div class="banner warn" style="margin-bottom:12px">
         这条路拿不到删除线信息，生成结果会标注「未验证删除线」，需要人工复核。能上传 docx 就别用这条。
       </div>
-      <textarea id="swPlain" placeholder="粘贴纯文本 PRD，或只贴一个飞书链接（仅作记录，服务端不代读）。"></textarea>
+      <textarea id="swPlain" placeholder="粘贴纯文本 PRD，或只贴一个文档链接（仅作记录，服务端不代读）。"></textarea>
     </div>
 
     <div class="row" style="margin-top:18px">
@@ -259,7 +259,7 @@
   </div>
 
   <div class="foot">
-    删除线以飞书在线原文为准。若页面渲染与原文冲突，放大截图后人工核对。<br>
+    删除线以原文为准。若页面渲染与原文冲突，放大截图后人工核对。<br>
     生成的产物在服务端保留 12 小时后自动删除；使用日志只记元数据，不存文档正文。<br>
     本服务不对外分享，仅限授权账号使用。 <span class="muted">· 页面版本 1203a</span>
   </div>
@@ -577,7 +577,7 @@
     var h=$("genHint");
     if(!n){ h.textContent=""; return; }
     if(/^https?:\/\/\S+$/.test(S.text.trim())){
-      h.textContent="看着是个链接 —— 服务端不代读飞书链接，请把正文复制过来。";
+      h.textContent="看着是个链接 —— 服务端不代读文档链接，请把正文复制过来。";
     } else {
       h.textContent = "已就绪 "+n+" 字"+(S.delVerified?"（删除线已校验）":"（删除线未校验）");
     }
@@ -587,7 +587,7 @@
   $("genBtn").addEventListener("click", function(){
     var t=(S.text||"").trim();
     if(t.length<20){ alert("正文太短，先把 PRD 内容放进来"); return; }
-    if(/^https?:\/\/\S+$/.test(t)){ alert("这是一条链接。请在飞书里全选复制正文后粘贴，或上传 docx。"); return; }
+    if(/^https?:\/\/\S+$/.test(t)){ alert("这是一条链接。请把正文复制过来，或导出 docx 上传。"); return; }
 
     $("genBtn").disabled=true; $("genBtn").textContent="生成中…";
     $("resultCard").classList.remove("hide");
@@ -722,7 +722,7 @@
     var n=(SW.text||"").length, h=$("swHint");
     if(!n){ h.textContent=""; return; }
     if(/^https?:\/\/\S+$/.test((SW.text||"").trim())){
-      h.textContent="看着是个链接 —— 服务端不代读飞书链接，请把正文复制过来。";
+      h.textContent="看着是个链接 —— 服务端不代读文档链接，请把正文复制过来。";
       return;
     }
     h.textContent = "已就绪 "+n+" 字"+(SW.delVerified?"（删除线已校验）":"（删除线未校验）");
@@ -786,7 +786,7 @@
       .catch(function(){ st.className="chip bad"; st.textContent="上传失败"; });
   }
 
-  // ---------- 泳道图：纯文本 / 飞书链接
+  // ---------- 泳道图：纯文本 / 文档链接
   $("swPlain").addEventListener("input", function(){
     SW.text=this.value; SW.source="plain"; SW.delVerified=false; SW.delCount=countDel(this.value);
     swHint();

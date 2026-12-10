@@ -50,7 +50,7 @@ python3 app.py              # 默认 127.0.0.1:3000
 app.py                  # 服务端：路由、鉴权、文档解析、用例生成、产物与清理
 swimlane.py             # 泳道图：PRD → nodes.json → 自包含 HTML
 static/index.html       # 前端单页
-extension/              # 浏览器插件：抓取文档正文与画板截图，走令牌桥接
+extension/              # 可选：飞书专用浏览器插件，抓正文与画板截图；不装也能用
 lib/schema_validator.js # nodes.json 契约校验
 docs/prompt-template-v0.1.md  # 理解层提示词模板（可换模型插槽）
 setup.py                # 口令哈希生成
@@ -70,6 +70,12 @@ tools/scan_sensitive.py # 提交前脱敏扫描（开发自用）
 - 单账号口令登录，不是多租户系统；对外暴露请自行加反向代理与 HTTPS。
 - `tools/scan_sensitive.py` 用于提交前自查，`denylist.txt` 已被忽略，只在本地存在。
 
-## 七、License
+## 七、输入与部署都不是绑定的
+
+**输入**：任何来源的 PRD 都能进——飞书、语雀、Confluence、本地 Word 导出的 `.docx` 最稳（删除线逐字精确），也可以直接粘贴正文。附带的浏览器插件只针对飞书，属于可选项。
+
+**部署**：默认本机 `127.0.0.1:3000` 单进程；也可以放云主机、容器、内网服务器。作者的默认环境是 Linux 云主机加 systemd，但这只是参考配置，不是要求。对外暴露请自行加反向代理与 HTTPS。
+
+## 八、License
 
 MIT，见 `LICENSE`。
