@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>宠物寄养预约流程（虚构示例）</title>
+<title>宠物寄养预约流程</title>
 <style>
 :root{--bg:#eef2f6;--panel:#fff;--ink:#0f172a;--muted:#64748b;--line:#d7dee8}
 *{box-sizing:border-box}
@@ -36,11 +36,11 @@ header p{margin:6px 0 0;font-size:13px;opacity:.88}
 .node.process{border-top-color:#2563eb}
 .node.decision{border-top-color:#b45309}
 .node.end{border-top-color:#0f172a;background:#f8fafc}
-.n-head{display:flex;gap:7px;align-items:center;padding:8px 10px 6px;border-bottom:1px solid #eef2f7}
+.n-head{display:flex;gap:7px;align-items:flex-start;padding:7px 10px 5px;border-bottom:1px solid #eef2f7}
 .n-step{flex:none;background:#0f172a;color:#fff;font-size:11px;font-weight:700;border-radius:5px;
   min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 4px}
-.n-title{font-size:13px;font-weight:700;line-height:1.25}
-.n-row{display:flex;gap:7px;padding:6px 10px;font-size:12px;line-height:1.4}
+.n-title{font-size:13px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n-row{display:flex;gap:7px;padding:5px 10px;font-size:12px;line-height:1.4}
 .n-row .tag{flex:none;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;height:fit-content;margin-top:1px}
 .n-row.pre .tag{background:#dbeafe;color:#1d4ed8}
 .n-row.op .tag{background:#e2e8f0;color:#1e293b}
@@ -49,27 +49,42 @@ header p{margin:6px 0 0;font-size:13px;opacity:.88}
 .n-row.op{color:#0f172a}
 .n-row.res{color:#166534}
 .n-row+.n-row{border-top:1px dashed #f1f5f9}
+.n-row>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n-branches{display:flex;flex-wrap:wrap;gap:5px;padding:5px 10px 6px;border-top:1px solid #eef2f7}
+.br{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:1.35;background:#fef3c7;
+  color:#92400e;border:1px solid #fcd34d;border-radius:5px;padding:2px 7px;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .go{font-weight:700;color:#b45309}
+.br.plain{background:#f1f5f9;color:#475569;border-color:#e2e8f0;white-space:normal}
+.br.clickable{cursor:pointer}
+.br.clickable:hover{background:#fde68a;border-color:#f59e0b}
 .warnbox{margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 16px;font-size:13px}
 .warnbox h3{margin:0 0 7px;font-size:13.5px;color:#92400e}
 .warnbox ul{margin:0;padding-left:18px;line-height:1.7;color:#78350f}
 .empty{padding:40px;text-align:center;color:var(--muted)}
+.mini{margin-left:6px;border:1px solid var(--line);background:#fff;color:#334155;border-radius:6px;
+  padding:3px 9px;font-size:11.5px;cursor:pointer}
+.mini:hover{border-color:#2563eb;color:#2563eb}
 @media(max-width:640px){.wrap{padding:12px}header{padding:14px 16px}.node{width:180px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>宠物寄养预约流程（虚构示例）</h1>
+  <h1>宠物寄养预约流程</h1>
   <p>由 PRD 自动生成 · 流程从左到右，左侧角色栏固定 · 关键分支请人工复核</p>
 </header>
 <div class="wrap">
   <div class="tabs" id="tabs"></div>
-  <p class="hint" id="hint">流程方向为从左到右；图较宽时可在图内左右滑动。</p>
+  <p class="hint" id="hint">流程方向为从左到右；图较宽时用下方按钮一键看全。
+    <button class="mini" id="fitBtn">适应宽度</button>
+    <button class="mini" id="zoomBtn">实际大小</button>
+  </p>
   <div class="swim-wrap" id="swimWrap"></div>
   <div class="warnbox" id="warnBox" style="display:none"></div>
 </div>
 <script>
-var DATA = {"title": "宠物寄养预约流程（虚构示例）", "lanes": [{"name": "客户"}, {"name": "小程序"}, {"name": "门店前台"}, {"name": "护理员"}, {"name": "店长"}], "flows": [{"name": "主流程", "nodes": [{"lane": "客户", "title": "打开预约入口", "pre": "无", "op": "进入寄养预约页", "res": "展示可订日期", "type": "start"}, {"lane": "客户", "title": "选择日期与房型", "pre": "已登录", "op": "选日期、标准间或豪华间", "res": "生成待确认订单", "type": "process"}, {"lane": "小程序", "title": "校验房型余量", "pre": "订单已生成", "op": "比对当日房态", "res": "有房则放行", "type": "process"}, {"lane": "客户", "title": "填写宠物信息", "pre": "房型有余量", "op": "填品种、体重、习性", "res": "信息入库", "type": "process"}, {"lane": "客户", "title": "上传疫苗证明", "pre": "宠物信息已填", "op": "拍照上传接种记录", "res": "进入校验", "type": "process"}, {"lane": "小程序", "title": "校验接种日期", "pre": "已收到照片", "op": "判断是否一年内", "res": "合格或不合格", "type": "decision"}, {"lane": "客户", "title": "支付定金", "pre": "疫苗校验通过", "op": "在线支付定金", "res": "订单锁定房型", "type": "process"}, {"lane": "门店前台", "title": "到店核验", "pre": "订单已锁定", "op": "核对疫苗原件与健康", "res": "合格可入住", "type": "process"}, {"lane": "门店前台", "title": "签署寄养协议", "pre": "核验通过", "op": "双方签署协议", "res": "办理入住", "type": "process"}, {"lane": "护理员", "title": "每日照料记录", "pre": "已入住", "op": "喂食、遛放、记录异常", "res": "健康日报", "type": "process"}, {"lane": "门店前台", "title": "离店结算", "pre": "客户到场接宠", "op": "核对天数与增值服务", "res": "结清尾款", "type": "process"}, {"lane": "客户", "title": "接走宠物", "pre": "尾款已结清", "op": "确认健康状态", "res": "订单完成", "type": "end"}]}, {"name": "疫苗不合格", "nodes": [{"lane": "小程序", "title": "校验接种日期", "pre": "已收到照片", "op": "判断是否一年内", "res": "不合格", "type": "start"}, {"lane": "门店前台", "title": "拒绝入住", "pre": "疫苗不合格", "op": "说明原因并登记", "res": "不办理入住", "type": "process"}, {"lane": "门店前台", "title": "定金原路退回", "pre": "已支付定金", "op": "发起退款", "res": "客户收到退款", "type": "process"}, {"lane": "客户", "title": "结束", "pre": "退款到账", "op": "无", "res": "流程关闭", "type": "end"}]}, {"name": "超期未接", "nodes": [{"lane": "门店前台", "title": "核对离店日期", "pre": "预约日已过", "op": "联系客户确认", "res": "判断是否超期", "type": "start"}, {"lane": "护理员", "title": "继续照料", "pre": "客户未接走", "op": "按日常照料执行", "res": "产生额外天数", "type": "process"}, {"lane": "门店前台", "title": "按日计费", "pre": "确认超期", "op": "登记超期天数", "res": "生成超期费用", "type": "process"}, {"lane": "店长", "title": "超三天介入", "pre": "超期超过三天", "op": "评估处置方案", "res": "给出处理意见", "type": "process"}, {"lane": "客户", "title": "接走宠物", "pre": "费用结清", "op": "确认状态", "res": "流程关闭", "type": "end"}]}], "warns": ["定金比例不一致：2.3 节写 30%，5.1 节写 20%", "尾款结算时点不一致：正文写离店当天，附流程图写在办理离店之后", "超期寄养费缺少单价与计算口径"]};
-var COL_W = 216, NODE_W = 196, ROW_H = 206, LABEL_W = 104, PAD_T = 16, ANCHOR = 78;
+var DATA = {"title": "宠物寄养预约流程", "lanes": [{"name": "客户"}, {"name": "门店前台"}, {"name": "护理员"}, {"name": "店长"}, {"name": "系统"}], "flows": [{"name": "主流程", "nodes": [{"lane": "客户", "title": "选择寄养日期与房型", "pre": "无", "op": "在小程序选择寄养日期和标准间或豪华间，并填写宠物信息", "res": "提交预约信息，进入疫苗证明上传", "type": "start", "branches": []}, {"lane": "客户", "title": "上传疫苗证明照片", "pre": "已填写并提交宠物信息", "op": "拍摄并上传疫苗证明照片", "res": "提交系统校验接种日期", "type": "process", "branches": []}, {"lane": "系统", "title": "接种日期是否在一年内", "pre": "已收到客户上传的疫苗证明照片", "op": "按接种日期是否在一年内校验证明有效性", "res": "输出校验通过或不通过的结果", "type": "decision", "branches": [{"label": "通过（一年内）", "goto": ""}, {"label": "不通过（超一年）", "goto": "疫苗不合格退款流程"}]}, {"lane": "客户", "title": "支付30%定金", "pre": "疫苗证明校验通过", "op": "在小程序支付订单金额30%作为定金", "res": "定金到账，预约订单生效", "type": "process", "branches": []}, {"lane": "门店前台", "title": "到店核验原件与健康", "pre": "预约日客户携宠物到店", "op": "核验疫苗原件有效期，检查宠物健康状况", "res": "得出疫苗与健康核验结论", "type": "process", "branches": []}, {"lane": "门店前台", "title": "是否发现健康异常", "pre": "已完成疫苗原件与健康检查", "op": "判断宠物是否有皮肤病或呼吸道症状", "res": "按有无异常分流处理", "type": "decision", "branches": [{"label": "有异常症状", "goto": "健康异常隔离流程"}, {"label": "无异常", "goto": ""}]}, {"lane": "门店前台", "title": "签署协议并办理入住", "pre": "疫苗原件与健康核验均通过", "op": "客户签署寄养协议，宠物按所选房型入住", "res": "入住完成，转护理员照护", "type": "process", "branches": []}, {"lane": "护理员", "title": "每日记录喂食与排泄", "pre": "宠物已办理入住", "op": "每日喂食、遛放，记录喂食与排泄情况", "res": "照护记录留存，异常时通知前台", "type": "process", "branches": []}, {"lane": "门店前台", "title": "离店当天结算尾款", "pre": "到达预约离店日期", "op": "核算寄养费用并收取尾款", "res": "尾款结清，通知客户接走宠物", "type": "process", "branches": []}, {"lane": "客户", "title": "到店接走宠物", "pre": "尾款已结清", "op": "客户到店接回宠物", "res": "宠物离店", "type": "process", "branches": []}, {"lane": "门店前台", "title": "办理离店手续", "pre": "尾款结清且宠物已被接走", "op": "确认离店信息并关闭订单", "res": "订单完成，主流程结束", "type": "end", "branches": []}]}, {"name": "疫苗不合格退款流程", "nodes": [{"lane": "系统", "title": "校验判定疫苗不合格", "pre": "客户已上传疫苗证明照片", "op": "校验接种日期是否在一年内", "res": "判定不合格并提示客户", "type": "start", "branches": []}, {"lane": "门店前台", "title": "到店核验疫苗原件", "pre": "客户按预约日期到店", "op": "核对疫苗原件与接种有效期", "res": "确认疫苗证明不合格", "type": "process", "branches": []}, {"lane": "门店前台", "title": "拒绝办理入住", "pre": "疫苗证明不合格", "op": "告知客户不符合寄养条件，不予办理入住", "res": "预约终止，转入退款处理", "type": "process", "branches": []}, {"lane": "门店前台", "title": "发起定金原路退回", "pre": "已判定拒绝入住", "op": "在小程序发起定金原路退回", "res": "退款单提交至系统", "type": "process", "branches": []}, {"lane": "系统", "title": "定金原路退回", "pre": "收到前台退款指令", "op": "按原支付渠道退回客户定金", "res": "退款完成", "type": "process", "branches": []}, {"lane": "客户", "title": "收到退回定金", "pre": "退款已完成", "op": "确认退款到账", "res": "预约关闭，本流程结束", "type": "end", "branches": []}]}, {"name": "健康异常隔离流程", "nodes": [{"lane": "门店前台", "title": "到店核验发现异常症状", "pre": "客户到店，疫苗原件核验通过", "op": "检查发现皮肤病或呼吸道症状", "res": "不办理常规入住", "type": "start", "branches": []}, {"lane": "门店前台", "title": "转入隔离观察", "pre": "发现疑似皮肤病或呼吸道症状", "op": "将宠物安置至隔离区观察", "res": "宠物进入隔离观察状态", "type": "process", "branches": []}, {"lane": "护理员", "title": "记录隔离观察情况", "pre": "宠物已在隔离区", "op": "观察并记录症状、精神与食欲情况", "res": "观察记录提交店长", "type": "process", "branches": []}, {"lane": "店长", "title": "是否接收该宠物", "pre": "已收到隔离观察记录", "op": "评估健康风险与门店接收条件", "res": "给出接收或不接收的决定", "type": "decision", "branches": [{"label": "决定接收", "goto": "主流程"}, {"label": "决定不接收", "goto": "健康异常拒收流程"}]}, {"lane": "店长", "title": "接收结论同步前台", "pre": "店长决定接收", "op": "通知前台按主流程办理协议与入住", "res": "隔离分支结束，转回主流程", "type": "end", "branches": []}]}, {"name": "健康异常拒收流程", "nodes": [{"lane": "护理员", "title": "隔离观察发现疑似症状", "pre": "宠物已转入隔离区", "op": "记录皮肤病或呼吸道症状", "res": "上报前台与店长", "type": "start", "branches": []}, {"lane": "门店前台", "title": "提交店长评估", "pre": "收到护理员观察记录", "op": "将观察记录与客户沟通情况提交店长", "res": "店长开始评估", "type": "process", "branches": []}, {"lane": "店长", "title": "决定不予接收", "pre": "已评估宠物健康风险", "op": "判断门店无法接收该宠物", "res": "通知前台执行拒收", "type": "process", "branches": []}, {"lane": "门店前台", "title": "告知客户不接收", "pre": "收到店长不接收决定", "op": "向客户说明原因与后续安排", "res": "客户知情并确认", "type": "process", "branches": []}, {"lane": "门店前台", "title": "终止预约并登记", "pre": "客户确认终止", "op": "在小程序终止订单并登记处理结果", "res": "订单关闭", "type": "process", "branches": []}, {"lane": "门店前台", "title": "客户携宠物离开", "pre": "订单已终止", "op": "客户带宠物离店", "res": "本分支流程结束", "type": "end", "branches": []}]}, {"name": "超期未接走流程", "nodes": [{"lane": "门店前台", "title": "确认超过预约离店日期", "pre": "已过预约离店日期且客户未到店", "op": "核对预约日期、到店与联系记录", "res": "确认超期未接走", "type": "start", "branches": []}, {"lane": "门店前台", "title": "按日计收超期寄养费", "pre": "确认客户超期未接", "op": "按超期天数在订单加收寄养费", "res": "费用计入待结算金额", "type": "process", "branches": []}, {"lane": "门店前台", "title": "超期是否超过3天", "pre": "已开始按日计收超期费用", "op": "核对连续超期天数", "res": "判断是否需升级店长处理", "type": "decision", "branches": [{"label": "超过3天", "goto": "超期超3天升级流程"}, {"label": "未超过3天", "goto": ""}]}, {"lane": "护理员", "title": "继续照护并记录", "pre": "宠物仍在店寄养", "op": "按日喂食、遛放并记录健康状况", "res": "照护记录留存", "type": "process", "branches": []}, {"lane": "门店前台", "title": "客户到场后结算费用", "pre": "客户到店接宠物", "op": "收取超期寄养费与剩余尾款", "res": "费用结清", "type": "process", "branches": []}, {"lane": "门店前台", "title": "办理离店并关闭订单", "pre": "费用已结清", "op": "确认宠物被接走并关闭订单", "res": "本分支流程结束", "type": "end", "branches": []}]}, {"name": "超期超3天升级流程", "nodes": [{"lane": "门店前台", "title": "确认超期已超过3天", "pre": "连续超期天数已超过3天", "op": "汇总订单、超期天数与联系记录", "res": "触发升级店长处理", "type": "start", "branches": []}, {"lane": "门店前台", "title": "上报店长处理", "pre": "超期已超过3天", "op": "将订单信息与客户沟通记录提交店长", "res": "店长介入处理", "type": "process", "branches": []}, {"lane": "店长", "title": "评估宠物与客户情况", "pre": "收到前台超期上报", "op": "了解宠物在店状况与客户联系结果", "res": "形成处理意见", "type": "process", "branches": []}, {"lane": "店长", "title": "确定处理方案", "pre": "已掌握宠物与客户情况", "op": "决定继续寄养或另行处置", "res": "处理方案确定", "type": "process", "branches": []}, {"lane": "店长", "title": "反馈前台执行", "pre": "处理方案已确定", "op": "将处理方案告知门店前台", "res": "前台按方案执行", "type": "process", "branches": []}, {"lane": "门店前台", "title": "按方案处理并收尾", "pre": "收到店长处理方案", "op": "执行方案并与客户确认结果", "res": "本分支流程结束", "type": "end", "branches": []}]}], "warns": ["定金比例原文2.3节写30%、5.1节写20%，两处不一致，本图按30%绘制，需确认。", "尾款结算时点不一致：正文写“离店当天结算”，附流程图写“办理离店手续之后”，需确认。", "超期寄养费的单价与计算口径原文未给出。", "店长决定不接收宠物后的退款、改期或费用处理规则原文未写。", "超过3天通知店长后，店长的具体处理动作与时限原文未写。", "护理员发现健康异常并通知前台后的后续处理路径原文未展开。"]};
+var COL_W = 216, NODE_W = 196, ROW_H = 258, LABEL_W = 104, PAD_T = 16, ANCHOR = 96;
 var COLORS = ["#1e3a5f", "#2c5282", "#3a6ea5", "#4a7ba7", "#2f4b6e", "#557a9e", "#3d5a80", "#6b8299"];
 
 function esc(s){
@@ -79,12 +94,94 @@ function esc(s){
 }
 function laneColor(i){ return COLORS[i % COLORS.length]; }
 
+// 当前 flow 实际用到的泳道（裁掉没有任何节点的空泳道，避免大片空白）
+function lanesForFlow(f, allLanes){
+  var used = {};
+  (f.nodes || []).forEach(function(n){ used[n.lane] = 1; });
+  var out = allLanes.filter(function(l){ return used[l.name]; });
+  return out.length ? out : allLanes.slice(0, 1);
+}
+
+// 泳道排序：起点角色钉在最上，其余泳道按「相邻节点尽量挨着」排列，
+// 既符合从上往下的阅读习惯，又尽量减少跨行折返
+function orderLanes(lanes, nodes){
+  var names = lanes.map(function(l){ return l.name; });
+  var n = names.length;
+  if(n <= 1) return names;
+
+  var firstLane = nodes.length ? nodes[0].lane : names[0];
+  var head = names.indexOf(firstLane) >= 0 ? firstLane : names[0];
+  var rest = names.filter(function(x){ return x !== head; });
+
+  var pairs = [];
+  for(var i = 0; i < nodes.length - 1; i++){
+    var a = nodes[i].lane, b = nodes[i + 1].lane;
+    if(a !== b && names.indexOf(a) >= 0 && names.indexOf(b) >= 0) pairs.push([a, b]);
+  }
+  if(!pairs.length) return [head].concat(rest);
+
+  var best = rest.slice(), bestCost = Infinity;
+
+  function evaluate(arr){
+    var pos = {}; pos[head] = 0;
+    for(var i = 0; i < arr.length; i++) pos[arr[i]] = i + 1;
+    var cost = 0;
+    for(var j = 0; j < pairs.length; j++) cost += Math.abs(pos[pairs[j][0]] - pos[pairs[j][1]]);
+    return cost;
+  }
+  function perm(arr, k){
+    if(k === arr.length){
+      var c = evaluate(arr);
+      if(c < bestCost){ bestCost = c; best = arr.slice(); }
+      return;
+    }
+    for(var i = k; i < arr.length; i++){
+      var t = arr[k]; arr[k] = arr[i]; arr[i] = t;
+      perm(arr, k + 1);
+      t = arr[k]; arr[k] = arr[i]; arr[i] = t;
+    }
+  }
+  perm(rest.slice(), 0);
+  return [head].concat(best);
+}
+
+// 图比容器宽时缩放到能看全，避免「第一眼只能看到前 8 个节点」
+function applyZoom(fit){
+  var wrap = document.getElementById('swimWrap');
+  var swim = wrap.querySelector('.swim');
+  if(!swim) return;
+  var W = parseFloat(swim.style.width) || swim.offsetWidth;
+  var H = parseFloat(swim.style.height) || swim.offsetHeight;
+  if(fit){
+    var avail = wrap.clientWidth || wrap.offsetWidth;
+    var s = Math.min(1, avail / W);
+    swim.style.transform = 'scale(' + s + ')';
+    swim.style.transformOrigin = '0 0';
+    wrap.style.height = Math.round(H * s + 2) + 'px';
+    wrap.style.overflow = 'hidden';
+  } else {
+    swim.style.transform = '';
+    wrap.style.height = '';
+    wrap.style.overflow = 'auto';
+  }
+}
+function autoFit(){ applyZoom(true); }
+
 function renderFlow(idx){
   var flows = DATA.flows || [];
-  var lanes = DATA.lanes || [];
+  var allLanes = DATA.lanes || [];
   if(!flows.length){ document.getElementById('swimWrap').innerHTML = '<div class="empty">没有解析到流程节点</div>'; return; }
   var f = flows[idx] || flows[0];
   var nodes = f.nodes || [];
+
+  // 先裁空泳道，再按连线相邻度重排
+  var keep = lanesForFlow(f, allLanes);
+  var order = orderLanes(keep, nodes);
+  var lanes = order.map(function(name){
+    var hit = null;
+    allLanes.forEach(function(l){ if(l.name === name) hit = l; });
+    return hit || {name: name};
+  });
 
   var li = {};
   lanes.forEach(function(l, i){ li[l.name] = i; });
@@ -92,6 +189,8 @@ function renderFlow(idx){
   var H = Math.max(lanes.length * ROW_H + PAD_T * 2, 260);
   var bodyW = Math.max(nodes.length * COL_W + 40, 760);
   var W = LABEL_W + bodyW;
+  document.getElementById('swimWrap').style.height = '';
+  document.getElementById('swimWrap').style.overflow = 'auto';
 
   var h = '<div class="swim" style="width:' + W + 'px;height:' + H + 'px">';
   h += '<div class="lane-labels" style="width:' + LABEL_W + 'px;height:' + H + 'px">';
@@ -136,14 +235,43 @@ function renderFlow(idx){
     var t = (n.type || 'process');
     h += '<div class="node ' + esc(t) + '" style="left:' + left + 'px;top:' + top + 'px">';
     h += '<div class="n-head"><span class="n-step">' + (i + 1) + '</span><span class="n-title">' + esc(n.title || '') + '</span></div>';
-    if(n.pre) h += '<div class="n-row pre"><span class="tag">前置</span><span>' + esc(n.pre) + '</span></div>';
-    if(n.op)  h += '<div class="n-row op"><span class="tag">操作</span><span>' + esc(n.op) + '</span></div>';
-    if(n.res) h += '<div class="n-row res"><span class="tag">结果</span><span>' + esc(n.res) + '</span></div>';
+    if(n.pre) h += '<div class="n-row pre"><span class="tag">前置</span><span title="' + esc(n.pre) + '">' + esc(n.pre) + '</span></div>';
+    if(n.op)  h += '<div class="n-row op"><span class="tag">操作</span><span title="' + esc(n.op) + '">' + esc(n.op) + '</span></div>';
+    if(n.res) h += '<div class="n-row res"><span class="tag">结果</span><span title="' + esc(n.res) + '">' + esc(n.res) + '</span></div>';
+    if(t === 'decision'){
+      if(n.branches && n.branches.length){
+        h += '<div class="n-branches">';
+        n.branches.forEach(function(b){
+          var g = b.goto || '';
+          h += '<span class="br' + (g ? ' clickable' : '') + '"' +
+               (g ? ' data-goto="' + esc(g) + '" title="点击查看分支：' + esc(g) + '"' : '') + '>' +
+               esc(b.label) + (g ? '<b class="go">↗</b>' : '') + '</span>';
+        });
+        h += '</div>';
+      } else {
+        h += '<div class="n-branches"><span class="br plain">判断节点 · 出口见相关分支</span></div>';
+      }
+    }
     h += '</div>';
   });
 
   h += '</div></div>';
   document.getElementById('swimWrap').innerHTML = h;
+
+  // 判断节点的分支标签：点了直接跳到对应分支页签
+  [].forEach.call(document.querySelectorAll('.br.clickable'), function(el){
+    el.onclick = function(){
+      var name = el.getAttribute('data-goto');
+      var fi = -1;
+      flows.forEach(function(x, k){ if(x.name === name) fi = k; });
+      if(fi < 0) return;
+      var tabs = document.getElementById('tabs');
+      [].forEach.call(tabs.children, function(x, k){ x.classList.toggle('active', k === fi); });
+      renderFlow(fi);
+    };
+  });
+
+  autoFit();
 }
 
 function boot(){
@@ -165,6 +293,8 @@ function boot(){
     tabs.style.display = 'none';
   }
   renderFlow(0);
+  document.getElementById('fitBtn').onclick = function(){ applyZoom(true); };
+  document.getElementById('zoomBtn').onclick = function(){ applyZoom(false); };
 
   var warns = DATA.warns || [];
   if(warns.length){

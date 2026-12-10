@@ -27,7 +27,11 @@ SWIM_SYSTEM_PROMPT = """你是资深业务流程分析师。把输入的 PRD / �
           "pre": "前置条件（不超过 40 字，没有就写『无』）",
           "op": "操作动作（不超过 40 字）",
           "res": "结果或去向（不超过 40 字）",
-          "type": "start"
+          "type": "start",
+          "branches": [
+            {"label": "是", "goto": "分支名，必须是某个 flow 的 name"},
+            {"label": "否", "goto": "分支名，必须是某个 flow 的 name"}
+          ]
         }
       ]
     }
@@ -38,7 +42,8 @@ SWIM_SYSTEM_PROMPT = """你是资深业务流程分析师。把输入的 PRD / �
 规则（按重要性排序）：
 1. lanes 取 3 到 8 个，必须是流程里真实出现的角色、部门或系统。不要虚构"用户"这种原文没有的主体。
 2. 每个 flow 的节点 5 到 20 个，严格按发生顺序排列，第一个 type=start，最后一个 type=end，其余 process。
-3. 需要判断、审批、分叉的节点，type 写 decision；分叉后的不同路径拆成不同的 flow，各自从头到尾写完整。
+3. 需要判断、审批、分叉的节点，type 写 decision，并用 branches 标出两个出口：每个出口写清条件（label）和去往哪个 flow（goto）。
+   分叉后的不同路径拆成不同的 flow，各自从头到尾写完整；goto 必须等于某个 flow 的 name。
 4. 原文有明显分支（不同付款方式、不同主体类型、正向与逆向、不同审批结果），每个分支单独一个 flow，不要揉进一条线。
 5. 如果原文只是单个线性流程，flows 只放一个，name 写『主流程』。
 6. node.lane 必须能在 lanes 里找到；拿不准归到哪个角色，就归到最直接操作它的那个角色。
@@ -87,11 +92,11 @@ header p{margin:6px 0 0;font-size:13px;opacity:.88}
 .node.process{border-top-color:#2563eb}
 .node.decision{border-top-color:#b45309}
 .node.end{border-top-color:#0f172a;background:#f8fafc}
-.n-head{display:flex;gap:7px;align-items:center;padding:8px 10px 6px;border-bottom:1px solid #eef2f7}
+.n-head{display:flex;gap:7px;align-items:flex-start;padding:7px 10px 5px;border-bottom:1px solid #eef2f7}
 .n-step{flex:none;background:#0f172a;color:#fff;font-size:11px;font-weight:700;border-radius:5px;
   min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 4px}
-.n-title{font-size:13px;font-weight:700;line-height:1.25}
-.n-row{display:flex;gap:7px;padding:6px 10px;font-size:12px;line-height:1.4}
+.n-title{font-size:13px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n-row{display:flex;gap:7px;padding:5px 10px;font-size:12px;line-height:1.4}
 .n-row .tag{flex:none;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;height:fit-content;margin-top:1px}
 .n-row.pre .tag{background:#dbeafe;color:#1d4ed8}
 .n-row.op .tag{background:#e2e8f0;color:#1e293b}
@@ -100,10 +105,22 @@ header p{margin:6px 0 0;font-size:13px;opacity:.88}
 .n-row.op{color:#0f172a}
 .n-row.res{color:#166534}
 .n-row+.n-row{border-top:1px dashed #f1f5f9}
+.n-row>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n-branches{display:flex;flex-wrap:wrap;gap:5px;padding:5px 10px 6px;border-top:1px solid #eef2f7}
+.br{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:1.35;background:#fef3c7;
+  color:#92400e;border:1px solid #fcd34d;border-radius:5px;padding:2px 7px;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .go{font-weight:700;color:#b45309}
+.br.plain{background:#f1f5f9;color:#475569;border-color:#e2e8f0;white-space:normal}
+.br.clickable{cursor:pointer}
+.br.clickable:hover{background:#fde68a;border-color:#f59e0b}
 .warnbox{margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 16px;font-size:13px}
 .warnbox h3{margin:0 0 7px;font-size:13.5px;color:#92400e}
 .warnbox ul{margin:0;padding-left:18px;line-height:1.7;color:#78350f}
 .empty{padding:40px;text-align:center;color:var(--muted)}
+.mini{margin-left:6px;border:1px solid var(--line);background:#fff;color:#334155;border-radius:6px;
+  padding:3px 9px;font-size:11.5px;cursor:pointer}
+.mini:hover{border-color:#2563eb;color:#2563eb}
 @media(max-width:640px){.wrap{padding:12px}header{padding:14px 16px}.node{width:180px}}
 </style>
 </head>
@@ -114,13 +131,16 @@ header p{margin:6px 0 0;font-size:13px;opacity:.88}
 </header>
 <div class="wrap">
   <div class="tabs" id="tabs"></div>
-  <p class="hint" id="hint">流程方向为从左到右；图较宽时可在图内左右滑动。</p>
+  <p class="hint" id="hint">流程方向为从左到右；图较宽时用下方按钮一键看全。
+    <button class="mini" id="fitBtn">适应宽度</button>
+    <button class="mini" id="zoomBtn">实际大小</button>
+  </p>
   <div class="swim-wrap" id="swimWrap"></div>
   <div class="warnbox" id="warnBox" style="display:none"></div>
 </div>
 <script>
 var DATA = __DATA__;
-var COL_W = 216, NODE_W = 196, ROW_H = 206, LABEL_W = 104, PAD_T = 16, ANCHOR = 78;
+var COL_W = 216, NODE_W = 196, ROW_H = 258, LABEL_W = 104, PAD_T = 16, ANCHOR = 96;
 var COLORS = __COLORS__;
 
 function esc(s){
@@ -130,12 +150,94 @@ function esc(s){
 }
 function laneColor(i){ return COLORS[i % COLORS.length]; }
 
+// 当前 flow 实际用到的泳道（裁掉没有任何节点的空泳道，避免大片空白）
+function lanesForFlow(f, allLanes){
+  var used = {};
+  (f.nodes || []).forEach(function(n){ used[n.lane] = 1; });
+  var out = allLanes.filter(function(l){ return used[l.name]; });
+  return out.length ? out : allLanes.slice(0, 1);
+}
+
+// 泳道排序：起点角色钉在最上，其余泳道按「相邻节点尽量挨着」排列，
+// 既符合从上往下的阅读习惯，又尽量减少跨行折返
+function orderLanes(lanes, nodes){
+  var names = lanes.map(function(l){ return l.name; });
+  var n = names.length;
+  if(n <= 1) return names;
+
+  var firstLane = nodes.length ? nodes[0].lane : names[0];
+  var head = names.indexOf(firstLane) >= 0 ? firstLane : names[0];
+  var rest = names.filter(function(x){ return x !== head; });
+
+  var pairs = [];
+  for(var i = 0; i < nodes.length - 1; i++){
+    var a = nodes[i].lane, b = nodes[i + 1].lane;
+    if(a !== b && names.indexOf(a) >= 0 && names.indexOf(b) >= 0) pairs.push([a, b]);
+  }
+  if(!pairs.length) return [head].concat(rest);
+
+  var best = rest.slice(), bestCost = Infinity;
+
+  function evaluate(arr){
+    var pos = {}; pos[head] = 0;
+    for(var i = 0; i < arr.length; i++) pos[arr[i]] = i + 1;
+    var cost = 0;
+    for(var j = 0; j < pairs.length; j++) cost += Math.abs(pos[pairs[j][0]] - pos[pairs[j][1]]);
+    return cost;
+  }
+  function perm(arr, k){
+    if(k === arr.length){
+      var c = evaluate(arr);
+      if(c < bestCost){ bestCost = c; best = arr.slice(); }
+      return;
+    }
+    for(var i = k; i < arr.length; i++){
+      var t = arr[k]; arr[k] = arr[i]; arr[i] = t;
+      perm(arr, k + 1);
+      t = arr[k]; arr[k] = arr[i]; arr[i] = t;
+    }
+  }
+  perm(rest.slice(), 0);
+  return [head].concat(best);
+}
+
+// 图比容器宽时缩放到能看全，避免「第一眼只能看到前 8 个节点」
+function applyZoom(fit){
+  var wrap = document.getElementById('swimWrap');
+  var swim = wrap.querySelector('.swim');
+  if(!swim) return;
+  var W = parseFloat(swim.style.width) || swim.offsetWidth;
+  var H = parseFloat(swim.style.height) || swim.offsetHeight;
+  if(fit){
+    var avail = wrap.clientWidth || wrap.offsetWidth;
+    var s = Math.min(1, avail / W);
+    swim.style.transform = 'scale(' + s + ')';
+    swim.style.transformOrigin = '0 0';
+    wrap.style.height = Math.round(H * s + 2) + 'px';
+    wrap.style.overflow = 'hidden';
+  } else {
+    swim.style.transform = '';
+    wrap.style.height = '';
+    wrap.style.overflow = 'auto';
+  }
+}
+function autoFit(){ applyZoom(true); }
+
 function renderFlow(idx){
   var flows = DATA.flows || [];
-  var lanes = DATA.lanes || [];
+  var allLanes = DATA.lanes || [];
   if(!flows.length){ document.getElementById('swimWrap').innerHTML = '<div class="empty">没有解析到流程节点</div>'; return; }
   var f = flows[idx] || flows[0];
   var nodes = f.nodes || [];
+
+  // 先裁空泳道，再按连线相邻度重排
+  var keep = lanesForFlow(f, allLanes);
+  var order = orderLanes(keep, nodes);
+  var lanes = order.map(function(name){
+    var hit = null;
+    allLanes.forEach(function(l){ if(l.name === name) hit = l; });
+    return hit || {name: name};
+  });
 
   var li = {};
   lanes.forEach(function(l, i){ li[l.name] = i; });
@@ -143,6 +245,8 @@ function renderFlow(idx){
   var H = Math.max(lanes.length * ROW_H + PAD_T * 2, 260);
   var bodyW = Math.max(nodes.length * COL_W + 40, 760);
   var W = LABEL_W + bodyW;
+  document.getElementById('swimWrap').style.height = '';
+  document.getElementById('swimWrap').style.overflow = 'auto';
 
   var h = '<div class="swim" style="width:' + W + 'px;height:' + H + 'px">';
   h += '<div class="lane-labels" style="width:' + LABEL_W + 'px;height:' + H + 'px">';
@@ -187,14 +291,43 @@ function renderFlow(idx){
     var t = (n.type || 'process');
     h += '<div class="node ' + esc(t) + '" style="left:' + left + 'px;top:' + top + 'px">';
     h += '<div class="n-head"><span class="n-step">' + (i + 1) + '</span><span class="n-title">' + esc(n.title || '') + '</span></div>';
-    if(n.pre) h += '<div class="n-row pre"><span class="tag">前置</span><span>' + esc(n.pre) + '</span></div>';
-    if(n.op)  h += '<div class="n-row op"><span class="tag">操作</span><span>' + esc(n.op) + '</span></div>';
-    if(n.res) h += '<div class="n-row res"><span class="tag">结果</span><span>' + esc(n.res) + '</span></div>';
+    if(n.pre) h += '<div class="n-row pre"><span class="tag">前置</span><span title="' + esc(n.pre) + '">' + esc(n.pre) + '</span></div>';
+    if(n.op)  h += '<div class="n-row op"><span class="tag">操作</span><span title="' + esc(n.op) + '">' + esc(n.op) + '</span></div>';
+    if(n.res) h += '<div class="n-row res"><span class="tag">结果</span><span title="' + esc(n.res) + '">' + esc(n.res) + '</span></div>';
+    if(t === 'decision'){
+      if(n.branches && n.branches.length){
+        h += '<div class="n-branches">';
+        n.branches.forEach(function(b){
+          var g = b.goto || '';
+          h += '<span class="br' + (g ? ' clickable' : '') + '"' +
+               (g ? ' data-goto="' + esc(g) + '" title="点击查看分支：' + esc(g) + '"' : '') + '>' +
+               esc(b.label) + (g ? '<b class="go">↗</b>' : '') + '</span>';
+        });
+        h += '</div>';
+      } else {
+        h += '<div class="n-branches"><span class="br plain">判断节点 · 出口见相关分支</span></div>';
+      }
+    }
     h += '</div>';
   });
 
   h += '</div></div>';
   document.getElementById('swimWrap').innerHTML = h;
+
+  // 判断节点的分支标签：点了直接跳到对应分支页签
+  [].forEach.call(document.querySelectorAll('.br.clickable'), function(el){
+    el.onclick = function(){
+      var name = el.getAttribute('data-goto');
+      var fi = -1;
+      flows.forEach(function(x, k){ if(x.name === name) fi = k; });
+      if(fi < 0) return;
+      var tabs = document.getElementById('tabs');
+      [].forEach.call(tabs.children, function(x, k){ x.classList.toggle('active', k === fi); });
+      renderFlow(fi);
+    };
+  });
+
+  autoFit();
 }
 
 function boot(){
@@ -216,6 +349,8 @@ function boot(){
     tabs.style.display = 'none';
   }
   renderFlow(0);
+  document.getElementById('fitBtn').onclick = function(){ applyZoom(true); };
+  document.getElementById('zoomBtn').onclick = function(){ applyZoom(false); };
 
   var warns = DATA.warns || [];
   if(warns.length){
@@ -274,6 +409,17 @@ def normalize(data: dict) -> dict:
             t = str(n.get("type") or "process").strip().lower()
             if t not in ("start", "process", "decision", "end"):
                 t = "process"
+            branches = []
+            if t == "decision":
+                for b in (n.get("branches") or []):
+                    if not isinstance(b, dict):
+                        continue
+                    bl = _clean_str(b.get("label"), 12)
+                    bg = _clean_str(b.get("goto"), 30)
+                    if bl:
+                        branches.append({"label": bl, "goto": bg})
+                    if len(branches) >= 2:
+                        break
             nodes.append({
                 "lane": lane,
                 "title": _clean_str(n.get("title"), 28),
@@ -281,6 +427,7 @@ def normalize(data: dict) -> dict:
                 "op": _clean_str(n.get("op"), 80),
                 "res": _clean_str(n.get("res"), 80),
                 "type": t,
+                "branches": branches,
             })
             if len(nodes) >= 24:
                 break
@@ -299,6 +446,14 @@ def normalize(data: dict) -> dict:
         if f["nodes"][-1]["type"] != "end":
             f["nodes"][-1]["type"] = "end"
 
+    # 分支去向必须是真实存在的 flow；指向本 flow 等于「继续走主线」，只留条件文字
+    flow_names = {f["name"] for f in flows}
+    for f in flows:
+        for n in f["nodes"]:
+            for b in n.get("branches") or []:
+                if b.get("goto") == f["name"] or b.get("goto") not in flow_names:
+                    b["goto"] = ""
+
     warns = []
     for w in (data.get("warns") or []):
         s = _clean_str(w, 160)
@@ -308,6 +463,35 @@ def normalize(data: dict) -> dict:
             break
 
     return {"title": title, "lanes": lanes, "flows": flows, "warns": warns}
+
+
+def self_check(d: dict) -> list:
+    """出图前的几何与完整性自检。返回中文问题列表，由调用方并入 warns。
+    只报真正影响可读性的问题，最多 3 条，避免把图注刷成噪音。"""
+    notes = []
+    total = sum(len(f["nodes"]) for f in d["flows"])
+    if total == 0:
+        return ["没有解析到任何流程节点"]
+
+    for f in d["flows"]:
+        for i, n in enumerate(f["nodes"]):
+            if n["type"] == "decision" and not n.get("branches"):
+                notes.append(f"「{f['name']}」第 {i + 1} 步「{n['title']}」是判断节点，但没标出两个出口分别去哪")
+                break
+
+    longest = max(d["flows"], key=lambda f: len(f["nodes"]))
+    if len(longest["nodes"]) > 14:
+        notes.append(
+            f"「{longest['name']}」共 {len(longest['nodes'])} 步，图会偏宽；"
+            f"建议在 PRD 里把这一段拆成子流程，或人工拆成两张图"
+        )
+
+    used = {n["lane"] for f in d["flows"] for n in f["nodes"]}
+    idle = [l["name"] for l in d["lanes"] if l["name"] not in used]
+    if len(idle) >= 2:
+        notes.append("这些泳道在流程里没有出现，已自动隐藏：" + "、".join(idle))
+
+    return notes[:3]
 
 
 def build_html(data: dict) -> bytes:

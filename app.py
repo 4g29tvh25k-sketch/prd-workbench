@@ -185,7 +185,8 @@ def _age_seconds(ts, file_path: str) -> float:
 
 def load_secret() -> bytes:
     if os.path.exists(SECRET_FILE):
-        return open(SECRET_FILE, "rb").read()
+        with open(SECRET_FILE, "rb") as f:
+            return f.read()
     s = secrets.token_bytes(48)
     with open(SECRET_FILE, "wb") as f:
         f.write(s)
@@ -820,6 +821,7 @@ def _run_job(job_id: str, text: str, source: str, del_verified: bool,
     t0 = now_ts()
     stats = {"modules": 0, "cases": 0}
     title = ""
+    issues = []
     try:
         if not text.strip():
             raise ValueError("没有解析到任何正文内容")
@@ -836,6 +838,13 @@ def _run_job(job_id: str, text: str, source: str, del_verified: bool,
             flow, usage = call_llm(text, system_prompt=swimlane_mod.SWIM_SYSTEM_PROMPT,
                                    max_tokens=12000, images=imgs)
             flow = swimlane_mod.normalize(flow)
+            # 出图前自检：几何/完整性异常进 warns，不静默出一张有问题的图
+            try:
+                extra = swimlane_mod.self_check(flow)
+                if extra:
+                    flow["warns"] = list(flow.get("warns") or []) + extra
+            except Exception as e:
+                print("[warn] 泳道图自检异常:", e, flush=True)
             path = os.path.join(OUT_DIR, f"{job_id}.html")
             with open(path, "wb") as f:
                 f.write(swimlane_mod.build_html(flow))

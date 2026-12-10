@@ -64,13 +64,22 @@ python3 app.py              # 默认 127.0.0.1:3000
 
 ```
 app.py                  # 服务端：路由、鉴权、文档解析、用例生成、产物与清理
-swimlane.py             # 泳道图：PRD → nodes.json → 自包含 HTML
+swimlane.py             # 泳道图：PRD → flows 结构 → 自包含 HTML（含布局与自检）
 static/index.html       # 前端单页
 extension/              # 可选：飞书专用浏览器插件，抓正文与画板截图；不装也能用
-lib/schema_validator.js # nodes.json 契约校验
-docs/prompt-template-v0.1.md  # 理解层提示词模板（可换模型插槽）
+lib/schema_validator.js # flows 契约 v0.2 校验（node lib/schema_validator.js <file.json>）
+docs/swimlane-contract-v0.2.md  # 现行泳道图数据契约
+docs/prompt-template-v0.1.md    # 早期设计留档，已废弃，勿作实现依据
+tests/smoke.py          # 离线回归测试，不联网不调模型
 setup.py                # 口令哈希生成
 tools/scan_sensitive.py # 提交前脱敏扫描（开发自用）
+```
+
+改完代码先跑这两条，都不用联网：
+
+```bash
+python3 tests/smoke.py                 # 结构不变量：规范化、渲染、自检、XMind 双格式
+node lib/schema_validator.js 产物.json  # 契约校验，errors 硬错误 / warnings 隐患
 ```
 
 ## 五、设计取舍
