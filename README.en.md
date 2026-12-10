@@ -6,6 +6,8 @@ One PRD in, two deliverables out: **functional test cases that import into XMind
 
 This package **contains execution code only** — no sample business data, no product documents, no demo pages, no generated artifacts. Bring your own input.
 
+> **Language note:** the program itself, its prompts, and all generated artifacts (test cases, swimlane labels) are **Chinese-only** today. This English README is the documentation layer, so non-Chinese readers can understand what the tool does and how to run it. An English prompt template and an English output mode are planned, not shipped — please do not expect English output yet.
+
 ## What the output looks like
 
 The two screenshots below are **real renders, not mockups**. The input was a fictional PRD ([`demo/pet-boarding-prd.md`](demo/pet-boarding-prd.md)) for a pet-boarding booking flow; everything was produced by the program.
