@@ -4,9 +4,15 @@
 
 One PRD in, two deliverables out: **functional test cases that import into XMind**, and a **self-contained swimlane diagram as a single HTML file**.
 
-This package **contains execution code only** — no sample business data, no product documents, no demo pages, no generated artifacts. Bring your own input.
+This package contains **no real business data** — apart from one fictional example under `demo/`, there are no customer PRDs and no historical artifacts. Bring your own input.
 
 > **Language note:** the program itself, its prompts, and all generated artifacts (test cases, swimlane labels) are **Chinese-only** today. This English README is the documentation layer, so non-Chinese readers can understand what the tool does and how to run it. An English prompt template and an English output mode are planned, not shipped — please do not expect English output yet.
+
+## See it running
+
+No setup needed — open the live demo: <https://pwm0npxqdo.doubao.link/app/app_17kq4242z3t>
+
+Everything there was generated from one fictional PRD, not a mockup: switch between branch tabs in the swimlane, click a decision node to jump to its branch, expand any test case to see precondition, steps and expected result.
 
 ## What the output looks like
 
