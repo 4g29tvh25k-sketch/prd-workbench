@@ -25,7 +25,7 @@ BUILTIN = [
     ("密钥-OpenAI风格", re.compile(r"sk-[A-Za-z0-9]{16,}")),
     ("密钥-Google", re.compile(r"AIza[0-9A-Za-z_-]{30,}")),
     ("密钥-GitHub", re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}")),
-    ("密钥-腾讯云", re.compile(r"AKID[A-Za-z0-9]{10,}")),
+    ("密钥-云厂商AK", re.compile(r"AKID[A-Za-z0-9]{10,}")),
     ("密钥-私钥块", re.compile(r"BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY")),
     ("赋值型密钥", re.compile(r"(?i)(api[_-]?key|secret|passwd|password|access[_-]?token)\s*[:=]\s*['\"][^'\"]{8,}['\"]")),
     ("手机号", re.compile(r"\b1[3-9]\d{9}\b")),
