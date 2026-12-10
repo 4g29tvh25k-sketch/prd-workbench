@@ -641,8 +641,21 @@
       ? '<div class="banner ok">删除线已校验：识别并剔除了 '+j.del_count+' 段被划掉的内容。</div>'
       : '<div class="banner bad">本次未验证删除线。如果原文里有划掉的内容，请人工剔除后再用。</div>';
 
+    var issues=(t.issues||[]).filter(function(x){return x&&(x.where||x.a||x.suggest||x.b);});
+    var issueBox = issues.length ? ('<div class="banner warn" style="text-align:left">'
+      + '<div style="font-weight:600;margin-bottom:6px">发现 '+issues.length+' 处 PRD 内部矛盾或硬缺口：用例已按更保守的一种说法生成，下面这些要产品确认</div>'
+      + '<ol style="margin:0;padding-left:20px;line-height:1.75">'
+      + issues.map(function(x){
+          return '<li><b>'+esc(x.where||'未标注位置')+'</b><br>'
+            + 'A：'+esc(x.a||'—')+'<br>B：'+esc(x.b||'—')
+            + (x.impact?'<br><span style="opacity:.85">影响：'+esc(x.impact)+'</span>':'')
+            + (x.suggest?'<br><span style="opacity:.85">需确认：'+esc(x.suggest)+'</span>':'')
+            + '</li>';
+        }).join('')
+      + '</ol></div>') : '';
+
     if(!mods.length){
-      $("resultBody").innerHTML = head + banner + '<div class="banner warn">模型认为这份文档没有可测内容，没有产出用例。检查一下贴进来的是不是正文。</div>';
+      $("resultBody").innerHTML = head + banner + issueBox + '<div class="banner warn">模型认为这份文档没有可测内容，没有产出用例。检查一下贴进来的是不是正文。</div>';
       bindResult();
       return;
     }
@@ -673,7 +686,7 @@
     });
     html+='</div>';
 
-    $("resultBody").innerHTML = head + banner + html;
+    $("resultBody").innerHTML = head + banner + issueBox + html;
     bindResult();
 
     function bindResult(){

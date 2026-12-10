@@ -114,6 +114,15 @@ SYSTEM_PROMPT = f"""你是资深软件测试工程师，只做功能测试用例
 输出必须是严格 JSON，不要 Markdown 代码块，不要任何解释文字：
 {{
   "title": "文档标题（取自原文，没有则用主题概括）",
+  "issues": [
+    {{
+      "where": "章节号 / 流程节点 / 字段名",
+      "a": "原文说法 A（不超过 40 字，可摘原文）",
+      "b": "原文说法 B（不超过 40 字，可摘原文）",
+      "impact": "会让哪些用例产生分歧（不超过 50 字）",
+      "suggest": "需要产品确认什么（不超过 50 字）"
+    }}
+  ],
   "modules": [
     {{
       "name": "业务模块名",
@@ -147,7 +156,10 @@ SYSTEM_PROMPT = f"""你是资深软件测试工程师，只做功能测试用例
 - title 只写场景名，不要重复预期结果；预期只写在 expect 里。
 - expect 必须是单一断言，出现"并且""同时"就拆成两条用例。
 - 不要臆造 PRD 里没有的字段、按钮、接口。
-- 如果原文几乎没有可测内容，返回 modules 为空数组。"""
+- 遇到 PRD 前后矛盾、同一事有两种说法、或与基本业务逻辑不符（先付款后审批、状态无法到达、必填项没有来源、"新增"却要求填历史单号）时：**禁止自行取舍，也禁止挑一种沉默生成**。两种原文都写进 issues，用例按更保守的一种生成，不额外编造前提。
+- issues 只记原文自身的矛盾与硬缺口，不写"建议加个功能"这类产品意见；没有就返回空数组。
+- issues 不影响 JSON 结构合法性，有矛盾也要正常输出 modules。
+- 如果原文几乎没有可测内容，返回 modules 为空数组，并在 issues 里写明原因。"""
 
 # ---------------------------------------------------------------- 工具
 
@@ -841,6 +853,21 @@ def _run_job(job_id: str, text: str, source: str, del_verified: bool,
                     n_cases += len(s.get("cases") or [])
             stats = {"modules": len(modules), "cases": n_cases}
 
+            # 矛盾与硬缺口清单：单独落一份 md，方便直接甩给产品确认
+            issues = [i for i in (tree.get("issues") or []) if isinstance(i, dict)]
+            if issues:
+                lines = [f"# {tree.get('title') or 'PRD'} · 待确认事项", ""]
+                for i, it in enumerate(issues, 1):
+                    lines.append(f"{i}. **{str(it.get('where') or '未标注位置')}**")
+                    lines.append(f"   - 说法 A：{it.get('a') or '—'}")
+                    lines.append(f"   - 说法 B：{it.get('b') or '—'}")
+                    lines.append(f"   - 影响：{it.get('impact') or '—'}")
+                    lines.append(f"   - 需确认：{it.get('suggest') or '—'}")
+                    lines.append("")
+                with open(os.path.join(OUT_DIR, f"{job_id}-issues.md"), "w", encoding="utf-8") as f:
+                    f.write("\n".join(lines))
+            stats["issues"] = len(issues)
+
             xm = build_xmind_modern(tree)
             path = os.path.join(OUT_DIR, f"{job_id}.xmind")
             with open(path, "wb") as f:
@@ -865,6 +892,7 @@ def _run_job(job_id: str, text: str, source: str, del_verified: bool,
                 file=path,
                 title=title,
                 tokens=usage,
+                issues=issues,
             )
             _cap_jobs()
         log_run(
