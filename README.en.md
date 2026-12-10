@@ -64,13 +64,22 @@ Open `http://127.0.0.1:3000`. The model side only needs to speak the OpenAI prot
 
 ```
 app.py                  # server: routing, auth, document parsing, case generation, artifacts, cleanup
-swimlane.py             # swimlane: PRD → nodes.json → self-contained HTML
+swimlane.py             # swimlane: PRD → flows structure → self-contained HTML (layout + self-check)
 static/index.html       # single-page front end
 extension/              # optional: browser extension for Lark/Feishu, grabs page body and board screenshots; not required
-lib/schema_validator.js # nodes.json contract validation
-docs/prompt-template-v0.1.md  # understanding-layer prompt template (model slot is replaceable)
+lib/schema_validator.js # flows contract v0.2 validation (node lib/schema_validator.js <file.json>)
+docs/swimlane-contract-v0.2.md  # current swimlane data contract
+docs/prompt-template-v0.1.md    # early design record, deprecated, do not implement against it
+tests/smoke.py          # offline regression tests, no network, no model calls
 setup.py                # password hash generator
 tools/scan_sensitive.py # pre-commit sensitive-data scan (used in development)
+```
+
+After changing code, run these two first — neither needs network:
+
+```bash
+python3 tests/smoke.py                 # structural invariants: normalize, render, self-check, both XMind formats
+node lib/schema_validator.js out.json  # contract check; errors are hard failures, warnings are risks
 ```
 
 ## Design trade-offs
