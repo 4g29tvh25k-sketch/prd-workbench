@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1150" font-family="sans-serif">
+  <rect width="1600" height="1150" fill="#ffffff"/>
+  <text x="40" y="55" font-size="34" font-weight="bold" fill="#1f2329">门店设备报修与维修结算流程 · 产品画板（v2.1）</text>
+
+  <!-- 泳道背景 -->
+  <rect x="30" y="80" width="1540" height="230" fill="#f2f6fc" stroke="#c9d6e8"/>
+  <rect x="30" y="310" width="1540" height="230" fill="#fdf6f0" stroke="#ead5c4"/>
+  <rect x="30" y="540" width="1540" height="230" fill="#f0faf2" stroke="#c4e2cd"/>
+  <rect x="30" y="770" width="1540" height="230" fill="#faf5ff" stroke="#dccbee"/>
+  <text x="50" y="120" font-size="24" fill="#3b5b84">门店</text>
+  <text x="50" y="350" font-size="24" fill="#a06a3c">客服中心</text>
+  <text x="50" y="580" font-size="24" fill="#3c7a4e">维修服务商</text>
+  <text x="50" y="810" font-size="24" fill="#7a4ea0">财务部</text>
+
+  <!-- 节点定义：x,y,w,h -->
+  <!-- 门店: 提交报修 / 确认报价并支付 -->
+  <rect x="120" y="140" width="220" height="80" rx="12" fill="#ffffff" stroke="#5b7ba5" stroke-width="2"/>
+  <text x="230" y="176" font-size="20" text-anchor="middle" fill="#1f2329">提交报修工单</text>
+  <text x="230" y="202" font-size="15" text-anchor="middle" fill="#8a9099">附照片与故障描述</text>
+
+  <rect x="520" y="140" width="220" height="80" rx="12" fill="#ffffff" stroke="#5b7ba5" stroke-width="2"/>
+  <text x="630" y="176" font-size="20" text-anchor="middle" fill="#1f2329">确认报价并支付</text>
+  <text x="630" y="202" font-size="15" text-anchor="middle" fill="#8a9099">超权限先走区域审批</text>
+
+  <!-- 客服: 审核建档 / 质保判断 / 生成派单或报价单 -->
+  <rect x="120" y="370" width="220" height="80" rx="12" fill="#ffffff" stroke="#b0845c" stroke-width="2"/>
+  <text x="230" y="406" font-size="20" text-anchor="middle" fill="#1f2329">审核建档</text>
+  <text x="230" y="432" font-size="15" text-anchor="middle" fill="#8a9099">校验设备与门店归属</text>
+
+  <polygon points="560,370 700,410 560,450 420,410" fill="#fff4e6" stroke="#b0845c" stroke-width="2"/>
+  <text x="560" y="416" font-size="20" text-anchor="middle" fill="#1f2329">质保判断</text>
+
+  <rect x="900" y="370" width="220" height="80" rx="12" fill="#ffffff" stroke="#b0845c" stroke-width="2"/>
+  <text x="1010" y="406" font-size="20" text-anchor="middle" fill="#1f2329">生成派单/报价单</text>
+  <text x="1010" y="432" font-size="15" text-anchor="middle" fill="#8a9099">保内派单 保外报价</text>
+
+  <!-- 维修: 维修作业 / 验收退回 -->
+  <rect x="120" y="600" width="220" height="80" rx="12" fill="#ffffff" stroke="#4e8a63" stroke-width="2"/>
+  <text x="230" y="636" font-size="20" text-anchor="middle" fill="#1f2329">维修作业</text>
+  <text x="230" y="662" font-size="15" text-anchor="middle" fill="#8a9099">回填维修记录</text>
+
+  <rect x="520" y="600" width="220" height="80" rx="12" fill="#ffffff" stroke="#4e8a63" stroke-width="2"/>
+  <text x="630" y="636" font-size="20" text-anchor="middle" fill="#1f2329">门店验收</text>
+  <text x="630" y="662" font-size="15" text-anchor="middle" fill="#8a9099">不通过则退回返修</text>
+
+  <!-- 财务: 结算单 / 扣款或挂账 / 结单 -->
+  <rect x="120" y="830" width="220" height="80" rx="12" fill="#ffffff" stroke="#8f6fb0" stroke-width="2"/>
+  <text x="230" y="866" font-size="20" text-anchor="middle" fill="#1f2329">生成结算单</text>
+  <text x="230" y="892" font-size="15" text-anchor="middle" fill="#8a9099">验收通过后触发</text>
+
+  <rect x="520" y="830" width="220" height="80" rx="12" fill="#fff4e6" stroke="#b0845c" stroke-width="2"/>
+  <text x="630" y="866" font-size="20" text-anchor="middle" fill="#1f2329">扣款/挂账对账</text>
+  <text x="630" y="892" font-size="15" text-anchor="middle" fill="#8a9099">保外扣款 保内挂账</text>
+
+  <rect x="900" y="830" width="220" height="80" rx="12" fill="#e8f5ec" stroke="#3c7a4e" stroke-width="2"/>
+  <text x="1010" y="866" font-size="20" text-anchor="middle" fill="#1f2329">结单归档</text>
+  <text x="1010" y="892" font-size="15" text-anchor="middle" fill="#8a9099">流程结束</text>
+
+  <!-- 箭头 -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#5f6b7a"/>
+    </marker>
+    <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#d48806"/>
+    </marker>
+  </defs>
+
+  <!-- 提交报修 -> 审核建档 -->
+  <line x1="340" y1="180" x2="340" y2="330" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="340" y1="330" x2="230" y2="330" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="230" y1="330" x2="230" y2="368" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 审核建档 -> 质保判断 -->
+  <line x1="340" y1="410" x2="418" y2="410" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 质保判断 -> 生成派单/报价单 -->
+  <line x1="702" y1="410" x2="898" y2="410" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 生成派单/报价单 -> 确认报价并支付（上行折线） -->
+  <line x1="1010" y1="368" x2="1010" y2="265" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="1010" y1="265" x2="630" y2="265" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="630" y1="265" x2="630" y2="218" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 确认报价并支付 -> 维修作业（下行折线） -->
+  <line x1="630" y1="222" x2="630" y2="292" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="630" y1="292" x2="230" y2="292" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="230" y1="292" x2="230" y2="598" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 维修作业 -> 门店验收 -->
+  <line x1="340" y1="640" x2="518" y2="640" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 门店验收 -> 生成结算单（下行折线） -->
+  <line x1="630" y1="682" x2="630" y2="748" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="630" y1="748" x2="230" y2="748" stroke="#5f6b7a" stroke-width="2"/>
+  <line x1="230" y1="748" x2="230" y2="828" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 生成结算单 -> 扣款/挂账对账 -->
+  <line x1="340" y1="870" x2="518" y2="870" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 扣款/挂账对账 -> 结单归档 -->
+  <line x1="742" y1="870" x2="898" y2="870" stroke="#5f6b7a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 验收不通过：琥珀虚线回环 门店验收 -> 维修作业（跨泳道） -->
+  <path d="M 630,600 L 630,566 Q 630,556 640,556 L 1446,556 Q 1456,556 1456,546 L 1456,120 Q 1456,110 1446,110 L 366,110 Q 356,110 346,110 L 346,140"
+        fill="none" stroke="#d48806" stroke-width="2.5" stroke-dasharray="9,6" marker-end="url(#arrowAmber)"/>
+  <text x="1466" y="340" font-size="17" fill="#d48806" transform="rotate(90 1466 340)">验收不通过·退回返修</text>
+
+  <!-- 质保判断分支标注 -->
+  <text x="566" y="452" font-size="16" fill="#a06a3c">保内</text>
+  <text x="660" y="452" font-size="16" fill="#a06a3c">保外</text>
+  <line x1="560" y1="452" x2="560" y2="520" stroke="#a06a3c" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="660" y1="450" x2="660" y2="520" stroke="#a06a3c" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 底部备注 -->
+  <text x="40" y="1040" font-size="18" fill="#8a9099">注：门店验收不通过走虚线退回返修；验收退回上限两次，超限升级区域运营处理。</text>
+  <text x="40" y="1080" font-size="18" fill="#8a9099">冲突点：正文要求报价超权限走区域经理审批，画板未体现，待产品确认。</text>
+</svg>

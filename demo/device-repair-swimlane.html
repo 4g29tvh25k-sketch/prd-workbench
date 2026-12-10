@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>门店设备报修与维修结算流程 · 泳道图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: #f5f6f8; color: #1f2329; padding: 20px;
+  }
+  .wrap { max-width: 1440px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #8a9099; font-size: 13px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px; border-radius: 8px 8px 0 0; cursor: pointer;
+    background: #e8eaee; color: #4e5561; font-size: 14px; border: none;
+  }
+  .tab.active { background: #ffffff; color: #1f2329; font-weight: 600; box-shadow: 0 -1px 0 #d6dae0 inset; }
+  .legend { display: flex; gap: 18px; align-items: center; font-size: 12px; color: #4e5561; background: #ffffff; border: 1px solid #e2e5ea; border-radius: 8px; padding: 8px 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .lg-line { width: 26px; height: 0; border-top: 2px solid #5f6b7a; }
+  .lg-loop { width: 26px; height: 0; border-top: 2.5px dashed #d48806; }
+  .lg-cond { width: 12px; height: 12px; border-radius: 3px; background: #fff4e6; border: 1.5px solid #d48806; }
+  .lg-term { width: 12px; height: 12px; border-radius: 3px; background: #e8f5ec; border: 1.5px solid #3c7a4e; }
+  .canvas-box { background: #ffffff; border: 1px solid #e2e5ea; border-radius: 8px; padding: 14px; overflow: auto; }
+  svg text { user-select: none; }
+  .notes { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .warn { background: #fff7e6; border: 1px solid #ffe3a3; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #7a5600; }
+  .ask { background: #eef4ff; border: 1px solid #c9dbff; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #2b4a8a; }
+  .meta { margin-top: 12px; font-size: 12px; color: #a0a6ae; }
+  .panel-toggle { margin: 0 0 12px 8px; padding: 6px 14px; border: 1px solid #d6dae0; background: #ffffff; border-radius: 8px; font-size: 13px; cursor: pointer; color: #4e5561; }
+  .panel { display: none; background: #ffffff; border: 1px solid #e2e5ea; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .panel.show { display: block; }
+  .panel textarea { width: 100%; height: 240px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; border: 1px solid #d6dae0; border-radius: 6px; padding: 8px; resize: vertical; }
+  .panel .btn-row { margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+  .panel .btn { padding: 7px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; }
+  .panel .btn-ok { background: #2f6fed; color: #fff; }
+  .panel .btn-reset { background: #e8eaee; color: #4e5561; }
+  .panel .status { font-size: 13px; }
+  .panel .status.ok { color: #2e7d43; }
+  .panel .status.bad { color: #c0392b; }
+  .panel .errs { margin-top: 6px; font-size: 12px; color: #c0392b; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>门店设备报修与维修结算流程 · 泳道图</h1>
+  <div class="sub" id="subTitle"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="panel">
+    <textarea id="jsonInput" spellcheck="false"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-ok" id="btnRender">校验并渲染</button>
+      <button class="btn btn-reset" id="btnReset">恢复样例数据</button>
+      <span class="status" id="panelStatus"></span>
+    </div>
+    <div class="errs" id="panelErrs"></div>
+  </div>
+  <div class="legend">
+    <span><i class="lg-line"></i>主流程</span>
+    <span><i class="lg-loop"></i>条件回环（非必经）</span>
+    <span><i class="lg-cond"></i>条件节点</span>
+    <span><i class="lg-term"></i>终态节点</span>
+  </div>
+  <div class="canvas-box"><svg id="board"></svg></div>
+  <div class="notes" id="notes"></div>
+  <div class="meta" id="meta"></div>
+</div>
+
+<script>
+/* ===== nodes.json 契约 v0.1 · 演示数据 ===== */
+const DEMO_DATA = {
+  "schema": "prd-swimlane",
+  "version": "0.1",
+  "meta": {
+    "title": "门店设备报修与维修结算流程 · 泳道图",
+    "generated_at": "2026-12-06T10:00:00+08:00",
+    "sources": {
+      "doc": { "kind": "markdown", "title": "门店设备报修与维修结算流程 v2.1", "digest": "sha256:d3m0-0nly" },
+      "images": [ { "name": "board_demo.jpg", "size": "1600x1150" } ]
+    },
+    "engine": { "base_url": "https://api.example.com/v1", "model": "demo-endpoint" }
+  },
+  "lanes": {
+    "main": [
+      { "id": "store",   "name": "门店" },
+      { "id": "cs",      "name": "客服中心" },
+      { "id": "repair",  "name": "维修服务商" },
+      { "id": "finance", "name": "财务部" }
+    ],
+    "parts": [
+      { "id": "repair",  "name": "维修服务商" },
+      { "id": "sourcing","name": "集采中心" },
+      { "id": "finance", "name": "财务部" }
+    ]
+  },
+  "tabs": [
+    {
+      "id": "main",
+      "name": "设备报修与维修结算",
+      "laneGroup": "main",
+      "summary": "门店报修 → 客服建档并判断质保 → 保内派单/保外报价 → 门店确认付费 → 维修作业 → 验收（不通过退回返修） → 财务结算 → 结单归档。",
+      "nodes": [
+        { "id": "n1", "lane": "store", "type": "normal",
+          "title": "提交报修工单", "pre": "设备故障发生，门店发起",
+          "action": "附设备编号、故障描述与照片提交",
+          "result": "工单进入审核队列" },
+        { "id": "n2", "lane": "cs", "type": "normal",
+          "title": "审核建档", "pre": "收到报修工单",
+          "action": "校验设备编号与门店归属，建单",
+          "result": "工单建档完成，进入质保判断" },
+        { "id": "n3", "lane": "cs", "type": "conditional",
+          "title": "质保状态判断", "pre": "工单已建档（必过关卡）",
+          "action": "按设备档案验收日期判断保内/保外；禁止人工改判",
+          "result": "保内→派单；保外→报价" },
+        { "id": "n4", "lane": "cs", "type": "normal",
+          "title": "生成派单/报价单", "pre": "质保状态已判定",
+          "action": "保内派单至授权维修商；保外生成维修报价单",
+          "result": "维修任务下发" },
+        { "id": "n5", "lane": "store", "type": "conditional",
+          "title": "确认报价并支付", "pre": "仅保外（非必经）；报价超门店权限先提交区域经理审批",
+          "action": "门店确认报价并支付预付款",
+          "result": "预授权冻结；通知维修商进场" },
+        { "id": "n6", "lane": "repair", "type": "normal",
+          "title": "维修作业", "pre": "已派单或已支付预付款",
+          "action": "上门维修，回填维修记录与配件用量",
+          "result": "提交门店验收" },
+        { "id": "n7", "lane": "store", "type": "conditional",
+          "title": "门店验收", "pre": "维修记录已回填",
+          "action": "验收；不通过时选择退回原因",
+          "result": "通过→结算；不通过→退回返修" },
+        { "id": "n8", "lane": "store", "type": "conditional",
+          "title": "退回返修·重新维修", "pre": "仅当验收不通过（非必经）",
+          "action": "退回原因强制选择「未修复/修出新故障/配件不符」，最多两次，超限升级区域运营",
+          "result": "回环至维修作业", "loopTo": "n6" },
+        { "id": "n9", "lane": "finance", "type": "normal",
+          "title": "生成结算单", "pre": "验收通过",
+          "action": "生成维修结算单，写入应付或挂账记录",
+          "result": "进入结算执行" },
+        { "id": "n10", "lane": "finance", "type": "conditional",
+          "title": "执行结算", "pre": "结算单已生成",
+          "action": "保外从门店成本中心扣款；保内挂账，按月与厂商对账",
+          "result": "进入结单" },
+        { "id": "n11", "lane": "finance", "type": "terminal",
+          "title": "结单归档", "pre": "结算完成",
+          "action": "归档，工单关闭",
+          "result": "流程结束" }
+      ],
+      "warnings": [
+        "画板未体现「报价超权限走区域经理审批」，正文 4.1-4 已要求，待产品确认。"
+      ],
+      "questions": [
+        { "q": "质保期起点口径：验收日还是开票日？", "basis": "PRD 4.4 已知疑点" },
+        { "q": "验收退回次数上限取几次（门店三次 / 维修商一次 / 当前两次）？", "basis": "PRD 4.4 已知疑点" }
+      ]
+    },
+    {
+      "id": "parts",
+      "name": "配件采购与结算",
+      "laneGroup": "parts",
+      "summary": "维修商申购配件 → 集采审核 → 库存判断 → 无库存生成采购订单 → 领用确认 → 财务结算（加价率超限复核，不通过回退重新议价） → 结单。",
+      "nodes": [
+        { "id": "m1", "lane": "repair", "type": "normal",
+          "title": "发起配件申购", "pre": "维修需要配件",
+          "action": "提交申购，注明用途工单号",
+          "result": "进入集采审核" },
+        { "id": "m2", "lane": "sourcing", "type": "normal",
+          "title": "集采审核", "pre": "收到申购单",
+          "action": "审核配件用途与数量",
+          "result": "进入库存判断" },
+        { "id": "m3", "lane": "sourcing", "type": "conditional",
+          "title": "区域库存判断", "pre": "审核通过（必过关卡）",
+          "action": "查区域库存：有库存直接领用；无库存生成采购订单",
+          "result": "领用或采购" },
+        { "id": "m4", "lane": "sourcing", "type": "normal",
+          "title": "生成采购订单", "pre": "仅当无库存",
+          "action": "按集采指导价下单",
+          "result": "供应商发货" },
+        { "id": "m5", "lane": "repair", "type": "normal",
+          "title": "领用确认", "pre": "配件到货",
+          "action": "领用并回填实际用量",
+          "result": "进入结算" },
+        { "id": "m6", "lane": "finance", "type": "normal",
+          "title": "配件费用结算", "pre": "实际用量已回填",
+          "action": "生成配件结算单",
+          "result": "进入复核" },
+        { "id": "m7", "lane": "finance", "type": "conditional",
+          "title": "加价率复核", "pre": "仅当单价加价率超上限（非必经）",
+          "action": "人工复核；不通过退回重新议价",
+          "result": "回环至采购订单", "loopTo": "m4" },
+        { "id": "m8", "lane": "finance", "type": "terminal",
+          "title": "结单归档", "pre": "结算通过",
+          "action": "归档，关闭申购单",
+          "result": "流程结束" }
+      ],
+      "warnings": [
+        "画板未覆盖辅助流程，本页按正文 4.3 生成。"
+      ],
+      "questions": [
+        { "q": "新配件无集采指导价时如何定价？", "basis": "PRD 4.4 已知疑点" }
+      ]
+    }
+  ]
+};
+
+let DATA = DEMO_DATA;   // 当前渲染数据（可被数据面板替换）
+
+/* ===== 渲染层（确定性代码，零外部依赖） ===== */
+const LANE_W = 96;        // 泳道标签区宽
+const LANE_GAP = 8;       // 泳道间距
+const TOP_OFF = 110;      // 泳道起始 y（含标题区）
+const NODE_W = 210;       // 节点宽
+const NODE_PAD = 12;      // 节点文字左右内边距
+const NODE_SPACING = 262; // 节点中心距
+const CORRIDOR_Y = 64;    // 顶部回环走廊 y
+const TITLE_H = 24;       // 标题行高
+const LINE_H = 15;        // 正文行高
+const NODE_FOOT = 12;     // 节点底部留白
+
+const svgNS = "http://www.w3.org/2000/svg";
+
+/* 文字折行：按像素宽度切行（中文按全宽，ASCII 按半宽） */
+function wrapText(txt, maxPx, fontSize) {
+  const lines = [];
+  let cur = "", curW = 0;
+  for (const ch of txt) {
+    const w = ch.charCodeAt(0) > 0xff ? fontSize : fontSize * 0.55;
+    if (curW + w > maxPx && cur) { lines.push(cur); cur = ch; curW = w; }
+    else { cur += ch; curW += w; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(svgNS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* 预计算每个节点的行数与高度，泳道高度取本泳道最高节点 */
+function preLayout(tab, lanes) {
+  const laneIdxOf = Object.fromEntries(lanes.map((l, i) => [l.id, i]));
+  const maxPx = NODE_W - NODE_PAD * 2;
+  const nodes = tab.nodes.map(n => {
+    const li = laneIdxOf[n.lane];
+    const lines = {
+      title: 1,
+      pre: n.pre ? wrapText("前置｜" + n.pre, maxPx, 10.5).length : 0,
+      action: n.action ? wrapText(n.action, maxPx, 10.5).length : 0,
+      result: n.result ? wrapText("结果｜" + n.result, maxPx, 10.5).length : 0
+    };
+    const h = TITLE_H + (lines.pre + lines.action + lines.result) * LINE_H + NODE_FOOT;
+    return { ...n, li, h, lines };
+  });
+  const laneH = lanes.map((l, i) => {
+    const m = Math.max(...nodes.filter(n => n.li === i).map(n => n.h), 92);
+    return m + 28;
+  });
+  return { nodes, laneH };
+}
+
+function renderTab(tab) {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  document.querySelector("h1").textContent = (DATA.meta && DATA.meta.title) || "流程泳道图";
+  const lanes = DATA.lanes[tab.laneGroup];
+  const { nodes, laneH } = preLayout(tab, lanes);
+
+  const laneTopAt = i => {
+    let y = TOP_OFF;
+    for (let k = 0; k < i; k++) y += laneH[k] + LANE_GAP;
+    return y;
+  };
+  const nodeX = i => LANE_W + 30 + i * NODE_SPACING;
+
+  const W = LANE_W + 30 + nodes.length * NODE_SPACING + 30;
+  const H = laneTopAt(lanes.length) + 20;
+  board.setAttribute("width", W);
+  board.setAttribute("height", H);
+  board.setAttribute("viewBox", "0 0 " + W + " " + H);
+
+  /* 泳道 */
+  const laneColors = ["#f2f6fc", "#fdf6f0", "#f0faf2", "#faf5ff"];
+  const laneBorder = ["#c9d6e8", "#ead5c4", "#c4e2cd", "#dccbee"];
+  lanes.forEach((l, i) => {
+    el("rect", { x: LANE_W, y: laneTopAt(i), width: W - LANE_W - 10, height: laneH[i], rx: 10,
+      fill: laneColors[i % 4], stroke: laneBorder[i % 4], "data-lane": l.id }, board);
+    const t = el("text", { x: 16, y: laneTopAt(i) + laneH[i] / 2 + 5, "font-size": 15, fill: "#4e5561", "font-weight": 600 }, board);
+    t.textContent = l.name;
+  });
+
+  /* 节点 */
+  const nodeEls = {};
+  nodes.forEach((n, i) => {
+    const x = nodeX(i);
+    const y = laneTopAt(n.li) + (laneH[n.li] - n.h) / 2;
+    let fill = "#ffffff", stroke = "#5b7ba5", topBar = null;
+    if (n.type === "conditional") { stroke = "#d48806"; topBar = "#d48806"; }
+    if (n.type === "terminal") { stroke = "#3c7a4e"; fill = "#e8f5ec"; topBar = "#3c7a4e"; }
+    const g = el("g", {}, board);
+    el("rect", { x, y, width: NODE_W, height: n.h, rx: 10, fill, stroke, "stroke-width": 1.6,
+      "data-node": n.id, "data-type": n.type }, g);
+    if (topBar) {
+      el("path", { d: "M" + x + "," + y + " h" + NODE_W + " v5 a10 10 0 0 1 -10 10 h-" + (NODE_W - 20) + " a10 10 0 0 1 -10 -10 z",
+        fill: topBar, opacity: 0.9 }, g);
+    }
+    let ty = y + 18;
+    const mk = (txt, size, weight, color) => {
+      const t = el("text", { x: x + NODE_W / 2, y: ty, "text-anchor": "middle", "font-size": size, fill: color, "font-weight": weight }, g);
+      t.textContent = txt;
+      ty += LINE_H;
+    };
+    mk(n.title, 15, 700, "#1f2329");
+    ty += 4;
+    if (n.pre) wrapText("前置｜" + n.pre, NODE_W - NODE_PAD * 2, 10.5).forEach(l => mk(l, 10.5, 400, "#8a9099"));
+    if (n.action) wrapText(n.action, NODE_W - NODE_PAD * 2, 10.5).forEach(l => mk(l, 10.5, 400, "#4e5561"));
+    if (n.result) wrapText("结果｜" + n.result, NODE_W - NODE_PAD * 2, 10.5).forEach(l => mk(l, 10.5, 400, "#2b4a8a"));
+    nodeEls[n.id] = { x, y, h: n.h, li: n.li };
+  });
+
+  /* 主链实线 */
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const s = nodeEls[nodes[i].id], t = nodeEls[nodes[i + 1].id];
+    const sx = s.x + NODE_W, sy = s.y + s.h / 2, tx = t.x, ty = t.y + t.h / 2;
+    const d = (sy === ty)
+      ? "M " + sx + " " + sy + " L " + tx + " " + ty
+      : "M " + sx + " " + sy + " L " + (sx + 34) + " " + sy + " L " + (sx + 34) + " " + ty + " L " + tx + " " + ty;
+    el("path", { d, fill: "none", stroke: "#5f6b7a", "stroke-width": 2, "marker-end": "url(#arw)" }, board);
+  }
+
+  /* 回环虚线（终点取目标节点泳道 + 顶部中央） */
+  nodes.forEach(n => {
+    if (!n.loopTo) return;
+    const s = nodeEls[n.id], t = nodeEls[n.loopTo];
+    const sx = s.x + NODE_W, sy = s.y + s.h / 2;
+    const tCx = t.x + NODE_W / 2;          // 目标节点水平中心
+    const tTop = t.y;                       // 目标节点顶部（所在泳道）
+    const d = "M " + sx + " " + sy +
+      " L " + (sx + 26) + " " + sy +
+      " L " + (sx + 26) + " " + CORRIDOR_Y +
+      " L " + tCx + " " + CORRIDOR_Y +
+      " L " + tCx + " " + tTop;
+    const p = el("path", { d, fill: "none", stroke: "#d48806", "stroke-width": 2.4,
+      "stroke-dasharray": "9,6", "marker-end": "url(#arwAmber)", "data-kind": "loop", "data-loop-to": n.loopTo }, board);
+  });
+
+  /* 箭头标记 */
+  let defs = board.querySelector("defs");
+  if (!defs) defs = el("defs", {}, board);
+  const mkArrow = (id, color) => {
+    const m = el("marker", { id, markerWidth: 10, markerHeight: 10, refX: 8, refY: 4, orient: "auto" }, defs);
+    el("path", { d: "M0,0 L10,4 L0,8 z", fill: color }, m);
+  };
+  mkArrow("arw", "#5f6b7a");
+  mkArrow("arwAmber", "#d48806");
+
+  /* 下方说明 */
+  document.getElementById("subTitle").textContent = tab.summary;
+  const notes = document.getElementById("notes");
+  notes.innerHTML = "";
+  tab.warnings.forEach(w => {
+    const div = document.createElement("div");
+    div.className = "warn";
+    div.textContent = "冲突标注｜" + w;
+    notes.appendChild(div);
+  });
+  tab.questions.forEach(q => {
+    const div = document.createElement("div");
+    div.className = "ask";
+    div.textContent = "待确认｜" + q.q + "（依据：" + q.basis + "）";
+    notes.appendChild(div);
+  });
+  const meta = DATA.meta;
+  document.getElementById("meta").textContent = meta && meta.sources && meta.sources.doc
+    ? "来源：" + meta.sources.doc.title + "｜生成时间：" + (meta.generated_at || "-")
+    : "";
+}
+
+/* tab 切换 */
+function initTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  DATA.tabs.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.className = "tab" + (i === 0 ? " active" : "");
+    b.textContent = t.name;
+    b.onclick = () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      renderTab(t);
+    };
+    tabs.appendChild(b);
+  });
+  /* 数据面板切换按钮 */
+  const tg = document.createElement("button");
+  tg.className = "panel-toggle";
+  tg.textContent = "数据面板";
+  tg.onclick = () => {
+    const p = document.getElementById("panel");
+    const show = !p.classList.contains("show");
+    p.classList.toggle("show", show);
+    if (show) document.getElementById("jsonInput").value = JSON.stringify(DATA, null, 2);
+  };
+  tabs.appendChild(tg);
+}
+
+/* ===== 校验器（与 schema_validator.js 保持一致） ===== */
+function validateSwimlane(data) {
+  const errors = [];
+  const NODE_TYPES = ['normal', 'conditional', 'terminal'];
+  if (!data || typeof data !== 'object') return { ok: false, errors: ['根节点必须是对象'] };
+  if (data.schema !== 'prd-swimlane') errors.push('schema 必须为 prd-swimlane');
+  if (data.version !== '0.1') errors.push('version 必须为 0.1');
+  if (data.error) return { ok: false, errors: ['理解层返回错误: ' + (data.error.code || '') + ' ' + (data.error.message || '')] };
+  if (!data.tabs || !Array.isArray(data.tabs) || data.tabs.length === 0) {
+    errors.push('tabs 必须为非空数组'); return { ok: false, errors };
+  }
+  if (!data.lanes || typeof data.lanes !== 'object') {
+    errors.push('lanes 必须为对象'); return { ok: false, errors };
+  }
+  const laneGroups = {};
+  for (const g of Object.keys(data.lanes)) {
+    const arr = data.lanes[g];
+    if (!Array.isArray(arr) || arr.length === 0) { errors.push('laneGroup ' + g + ' 必须为非空数组'); continue; }
+    const ids = new Set();
+    for (const l of arr) {
+      if (!l.id || !l.name) errors.push('laneGroup ' + g + ' 泳道缺 id/name');
+      if (l.id && ids.has(l.id)) errors.push('laneGroup ' + g + ' 泳道 id 重复: ' + l.id);
+      if (l.id) ids.add(l.id);
+    }
+    laneGroups[g] = new Set(arr.map(l => l.id));
+  }
+  const tabIds = new Set();
+  data.tabs.forEach((tab, ti) => {
+    const tag = 'tab[' + ti + ']';
+    if (!tab.id) errors.push(tag + ' 缺 id');
+    else if (tabIds.has(tab.id)) errors.push(tag + ' id 重复: ' + tab.id);
+    else tabIds.add(tab.id);
+    if (!tab.name) errors.push(tag + ' 缺 name');
+    if (typeof tab.summary !== 'string' || !tab.summary.trim()) errors.push(tag + ' 缺 summary');
+    if (!tab.laneGroup || !laneGroups[tab.laneGroup]) errors.push(tag + ' laneGroup 不存在: ' + tab.laneGroup);
+    if (!Array.isArray(tab.nodes) || tab.nodes.length === 0) { errors.push(tag + ' nodes 必须为非空数组'); return; }
+    const nodeIds = new Set();
+    const laneSet = laneGroups[tab.laneGroup] || new Set();
+    tab.nodes.forEach((n, ni) => {
+      const ntag = tag + '.node[' + ni + ']';
+      if (!n.id) errors.push(ntag + ' 缺 id');
+      else if (nodeIds.has(n.id)) errors.push(ntag + ' id 重复: ' + n.id);
+      else nodeIds.add(n.id);
+      if (!n.lane) errors.push(ntag + ' 缺 lane');
+      else if (!laneSet.has(n.lane)) errors.push(ntag + ' lane "' + n.lane + '" 不在 laneGroup 泳道中');
+      if (!NODE_TYPES.includes(n.type)) errors.push(ntag + ' type 非法: ' + n.type);
+      if (!n.title || !n.title.trim()) errors.push(ntag + ' 缺 title');
+      if (typeof n.pre !== 'string' || !n.pre.trim()) errors.push(ntag + ' 缺 pre');
+      if (typeof n.action !== 'string' || !n.action.trim()) errors.push(ntag + ' 缺 action');
+      if (typeof n.result !== 'string' || !n.result.trim()) errors.push(ntag + ' 缺 result');
+      if (n.loopTo !== undefined && n.loopTo !== null) {
+        if (typeof n.loopTo !== 'string' || !nodeIds.has(n.loopTo)) errors.push(ntag + ' loopTo "' + n.loopTo + '" 必须是同 tab 内已出现的节点 id');
+        if (n.loopTo === n.id) errors.push(ntag + ' loopTo 禁止自环');
+      }
+    });
+    if (tab.warnings !== undefined && !Array.isArray(tab.warnings)) errors.push(tag + ' warnings 必须为数组');
+    if (tab.questions !== undefined && !Array.isArray(tab.questions)) errors.push(tag + ' questions 必须为数组');
+  });
+  return { ok: errors.length === 0, errors };
+}
+
+/* 面板逻辑 */
+function bindPanel() {
+  document.getElementById("btnRender").onclick = () => {
+    const status = document.getElementById("panelStatus");
+    const errs = document.getElementById("panelErrs");
+    errs.textContent = "";
+    let parsed;
+    try { parsed = JSON.parse(document.getElementById("jsonInput").value); }
+    catch (e) {
+      status.textContent = "JSON 解析失败：" + e.message;
+      status.className = "status bad";
+      return;
+    }
+    const r = validateSwimlane(parsed);
+    if (!r.ok) {
+      status.textContent = "校验未通过（" + r.errors.length + " 处问题）";
+      status.className = "status bad";
+      errs.textContent = r.errors.join("\n");
+      return;
+    }
+    DATA = parsed;
+    initTabs();
+    renderTab(DATA.tabs[0]);
+    status.textContent = "校验通过，已渲染 " + DATA.tabs.length + " 个流程";
+    status.className = "status ok";
+  };
+  document.getElementById("btnReset").onclick = () => {
+    DATA = JSON.parse(JSON.stringify(DEMO_DATA));
+    initTabs();
+    renderTab(DATA.tabs[0]);
+    document.getElementById("jsonInput").value = JSON.stringify(DATA, null, 2);
+    document.getElementById("panelStatus").textContent = "";
+    document.getElementById("panelErrs").textContent = "";
+  };
+}
+
+initTabs();
+renderTab(DATA.tabs[0]);
+bindPanel();
+</script>
+</body>
+</html>

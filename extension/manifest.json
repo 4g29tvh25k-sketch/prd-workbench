@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "飞书文档 → 用例生成",
+  "version": "1.0.0",
+  "description": "在飞书文档页一键抓取正文与画板截图，发送到本地用例生成服务",
+  "permissions": ["activeTab", "scripting", "storage", "downloads"],
+  "host_permissions": [
+    "https://*.feishu.cn/*",
+    "https://*.larkoffice.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "发送到用例生成"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.feishu.cn/*", "https://*.larkoffice.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

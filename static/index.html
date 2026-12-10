@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>测试辅助台 · 用例与泳道图</title>
+<style>
+  :root{
+    --bg:#f7f5f1; --card:#fff; --ink:#1f2328; --muted:#6b7280;
+    --line:#e6e1d8; --accent:#0f766e; --accent-soft:#e6f2f0;
+    --danger:#b42318; --danger-soft:#fdeceb; --warn:#8a5a00; --warn-soft:#fdf3e0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:20px;margin:0 0 2px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 12px;font-weight:600;letter-spacing:.3px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type=text],input[type=password],textarea{
+    width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+    font:14px/1.6 inherit;color:var(--ink);background:#fcfbf9;outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--accent);background:#fff}
+  textarea{resize:vertical;min-height:180px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  button{
+    border:0;border-radius:8px;padding:10px 18px;font:14px/1 inherit;
+    background:var(--accent);color:#fff;cursor:pointer;letter-spacing:.3px;
+  }
+  button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+  button.ghost:hover{background:var(--accent-soft);filter:none}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:0}
+  .tab{
+    padding:8px 14px;font-size:13px;cursor:pointer;color:var(--muted);
+    border-bottom:2px solid transparent;margin-bottom:-1px;user-select:none;
+  }
+  .tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .pane{display:none}
+  .pane.on{display:block}
+  .pagetabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 18px}
+  .ptab{padding:9px 16px;font-size:13.5px;cursor:pointer;color:var(--muted);
+    border-bottom:2px solid transparent;margin-bottom:-1px;user-select:none;white-space:nowrap}
+  .ptab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .ptab:hover{color:var(--ink)}
+  .drop{
+    border:1.5px dashed var(--line);border-radius:10px;padding:34px 20px;text-align:center;
+    color:var(--muted);font-size:13px;cursor:pointer;background:#fcfbf9;
+  }
+  .drop:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .drop b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px;font-weight:600}
+  .pastebox{
+    min-height:200px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+    background:#fcfbf9;font-size:13px;line-height:1.7;overflow:auto;max-height:340px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;
+  }
+  .pastebox:focus{outline:none;border-color:var(--accent);background:#fff}
+  .pastebox:empty:before{content:attr(data-ph);color:#b0aaa0}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .chip.bad{background:var(--danger-soft);color:var(--danger)}
+  .chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .spec-list{margin:0;padding-left:0;list-style:none}
+  .spec-list li{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .spec-list li:last-child{border-bottom:0}
+  .spec-list .k{flex:0 0 84px;color:var(--muted)}
+  .spec-list .v{flex:1}
+  .tree{font-size:13.5px;line-height:1.75}
+  .tree details{margin:2px 0 2px 4px}
+  .tree summary{cursor:pointer;list-style:none;padding:2px 0}
+  .tree summary::-webkit-details-marker{display:none}
+  .tree summary:before{content:"▸";display:inline-block;width:14px;color:var(--muted);transition:.15s}
+  .tree details[open]>summary:before{transform:rotate(90deg)}
+  .mod{font-weight:600;font-size:14px;margin-top:10px}
+  .sub2{font-weight:600;color:#3d4349;margin-top:6px}
+  .case{padding:3px 0 3px 14px;border-left:2px solid var(--line);margin-left:16px}
+  .case .case-t{font-weight:500;color:var(--ink)}
+  .case .note{color:var(--muted);font-size:12.5px;padding-left:2px}
+  .prio{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:4px;font-weight:600;vertical-align:1px;margin-left:4px}
+  .prio-P0{background:#fdeceb;color:#b42318}
+  .prio-P1{background:#fdf3e0;color:#8a5a00}
+  .prio-P2{background:#eef2f6;color:#4b5563}
+  .banner{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px}
+  .banner.ok{background:var(--accent-soft);color:var(--accent)}
+  .banner.bad{background:var(--danger-soft);color:var(--danger)}
+  .banner.warn{background:var(--warn-soft);color:var(--warn)}
+  .muted{color:var(--muted);font-size:12.5px}
+  #loginWrap{max-width:380px;margin:12vh auto 0}
+  .hide{display:none!important}
+  .err{color:var(--danger);font-size:13px;margin-top:8px;min-height:18px}
+  .foot{color:#a8a29a;font-size:12px;text-align:center;margin-top:40px;line-height:1.8}
+  .pre{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--muted);background:#fcfbf9;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:200px;overflow:auto}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginWrap" class="hide">
+  <div class="card">
+    <h1>用例生成</h1>
+    <div class="sub">测试辅助 · 私有通道</div>
+    <label>账号</label>
+    <input type="text" id="u" autocomplete="username" placeholder="账号">
+    <div style="height:12px"></div>
+    <label>密码</label>
+    <input type="password" id="p" autocomplete="current-password" placeholder="密码">
+    <div class="err" id="loginErr"></div>
+    <button id="loginBtn" style="width:100%">进入</button>
+  </div>
+  <div class="foot">此页面仅供授权人员使用。所有生成请求均记录日志。</div>
+</div>
+
+<!-- 主界面 -->
+<div id="app" class="wrap hide">
+  <div class="row" style="justify-content:space-between;margin-bottom:2px">
+    <h1>测试辅助台</h1>
+    <div class="row">
+      <span class="muted" id="whoami"></span>
+      <button class="ghost" id="logout" style="padding:6px 12px;font-size:12px">退出</button>
+    </div>
+  </div>
+  <div class="sub">PRD 转 XMind 测试用例，或转业务流程泳道图。删除线内容一律不进产物。</div>
+
+  <!-- 页面级导航 -->
+  <div class="pagetabs" id="pageTabs">
+    <div class="ptab on" data-page="case">用例生成</div>
+    <div class="ptab" data-page="swimlane">泳道图</div>
+  </div>
+
+  <!-- ================= 页面一 · 用例生成 ================= -->
+  <div id="page-case">
+
+  <!-- 规范 -->
+  <div class="card">
+    <h2>当前生效的用例规范</h2>
+    <ul class="spec-list" id="specList"></ul>
+  </div>
+
+  <!-- 输入 -->
+  <div class="card">
+    <h2>第一步 · 提供 PRD</h2>
+    <div class="tabs">
+      <div class="tab on" data-pane="paste">从飞书复制粘贴</div>
+      <div class="tab" data-pane="docx">上传 docx</div>
+      <div class="tab" data-pane="plain">纯文本 / 飞书链接</div>
+    </div>
+
+    <div class="pane on" id="pane-paste">
+      <div class="banner ok" style="margin-bottom:12px">
+        最稳的一条路：在飞书里点「··· → 下载 → Word(.docx)」，再传上来。删除线会被逐字精确识别。<br>
+        赶时间的话也可以直接在飞书里全选复制，粘到下面这个框里。
+      </div>
+      <div class="pastebox" id="pastebox" contenteditable="true"
+           data-ph="在这里按 Ctrl+V 粘贴飞书文档内容…"></div>
+      <div class="row" style="margin-top:12px">
+        <span class="chip" id="pasteStat" style="display:none"></span>
+        <button class="ghost" id="clearPaste" style="padding:6px 12px;font-size:12px">清空</button>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-docx">
+      <div class="drop" id="drop">
+        <b>点击选择，或把 .docx 拖进来</b>
+        删除线会按 OOXML 的 w:strike 精确解析，保真度最高
+      </div>
+      <input type="file" id="file" accept=".docx" class="hide">
+      <div class="row" style="margin-top:12px">
+        <span class="chip" id="docxStat" style="display:none"></span>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-plain">
+      <div class="banner warn" style="margin-bottom:12px">
+        这条路拿不到删除线信息，生成结果会标注「未验证删除线」，需要人工复核。能上传 docx 就别用这条。
+      </div>
+      <textarea id="plain" placeholder="粘贴纯文本 PRD，或只贴一个飞书链接（仅作记录，服务端不代读）。"></textarea>
+    </div>
+
+    <div class="row" style="margin-top:18px">
+      <button id="genBtn">生成用例</button>
+      <span class="muted" id="genHint"></span>
+    </div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card hide" id="resultCard">
+    <h2>第二步 · 结果</h2>
+    <div id="resultBody"></div>
+  </div>
+
+  </div><!-- /page-case -->
+
+  <!-- ================= 页面二 · 泳道图 ================= -->
+  <div id="page-swimlane" class="hide">
+
+  <div class="card">
+    <h2>第一步 · 提供 PRD</h2>
+    <div class="tabs" id="swTabs">
+      <div class="tab on" data-swpane="paste">从飞书复制粘贴</div>
+      <div class="tab" data-swpane="docx">上传 docx</div>
+      <div class="tab" data-swpane="plain">纯文本 / 飞书链接</div>
+    </div>
+
+    <div class="pane on" id="swpane-paste">
+      <div class="banner ok" style="margin-bottom:12px">
+        最稳的一条路：在飞书里点「··· → 下载 → Word(.docx)」，再切到「上传 docx」。删除线会被逐字精确识别。<br>
+        赶时间的话也可以直接在飞书里全选复制，粘到下面这个框里。
+      </div>
+      <div class="pastebox" id="swPaste" contenteditable="true"
+           data-ph="在这里按 Ctrl+V 粘贴飞书文档内容…"></div>
+      <div class="row" style="margin-top:12px">
+        <span class="chip" id="swStat" style="display:none"></span>
+        <button class="ghost" id="swClear" style="padding:6px 12px;font-size:12px">清空</button>
+      </div>
+    </div>
+
+    <div class="pane" id="swpane-docx">
+      <div class="drop" id="swDrop">
+        <b>点击选择，或把 .docx 拖进来</b>
+        删除线会按 OOXML 的 w:strike 精确解析，被划掉的需求不进图
+      </div>
+      <input type="file" id="swFile" accept=".docx" class="hide">
+      <div class="row" style="margin-top:12px">
+        <span class="chip" id="swDocxStat" style="display:none"></span>
+      </div>
+    </div>
+
+    <div class="pane" id="swpane-plain">
+      <div class="banner warn" style="margin-bottom:12px">
+        这条路拿不到删除线信息，生成结果会标注「未验证删除线」，需要人工复核。能上传 docx 就别用这条。
+      </div>
+      <textarea id="swPlain" placeholder="粘贴纯文本 PRD，或只贴一个飞书链接（仅作记录，服务端不代读）。"></textarea>
+    </div>
+
+    <div class="row" style="margin-top:18px">
+      <button id="swGenBtn">生成泳道图</button>
+      <span class="muted" id="swHint"></span>
+    </div>
+  </div>
+
+  <div class="card hide" id="swResultCard">
+    <h2>第二步 · 结果</h2>
+    <div id="swResultBody"></div>
+  </div>
+
+  </div><!-- /page-swimlane -->
+
+  <!-- 最近记录：两个页面共用，按当前页面过滤 -->
+  <div class="card">
+    <h2><span id="hisTitle">最近生成记录</span> <span class="muted" style="font-weight:400" id="retNote">（成品保留 12 小时，过期后需重新生成）</span></h2>
+    <div id="historyBody"><span class="muted">加载中…</span></div>
+  </div>
+
+  <div class="foot">
+    删除线以飞书在线原文为准。若页面渲染与原文冲突，放大截图后人工核对。<br>
+    生成的产物在服务端保留 12 小时后自动删除；使用日志只记元数据，不存文档正文。<br>
+    本服务不对外分享，仅限授权账号使用。 <span class="muted">· 页面版本 1203a</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var S = { text:"", source:"paste", delVerified:false, delCount:0, jobId:null, timer:null };
+  var SW = { text:"", source:"paste", delVerified:false, delCount:0, jobId:null, timer:null };
+  var PAGE = "case";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ var d=document.createElement("div"); d.textContent=s==null?"":String(s); return d.innerHTML; };
+
+  // ---------- 启动
+  fetch("/api/health").then(function(r){return r.json();}).then(function(){
+    // 已登录则直接进
+    return fetch("/api/spec");
+  }).then(function(r){ return r.json(); }).then(function(d){
+    renderSpec(d.spec||[]);
+    return probe();
+  }).catch(function(){ showLogin(); });
+
+  function probe(){
+    // 用一个受保护接口探会话
+    return fetch("/api/job/00000000000000000000000000000000").then(function(r){
+      if(r.status===401){ showLogin(); } else { showApp(); }
+    });
+  }
+  function showLogin(){ $("loginWrap").classList.remove("hide"); $("app").classList.add("hide"); }
+  function showApp(){
+    $("loginWrap").classList.add("hide"); $("app").classList.remove("hide");
+    $("whoami").textContent = "";
+    loadHistory(1);
+  }
+
+  var HIS = {page:1, size:20};
+
+  // ---------- 页面级 tab（用例生成 / 泳道图）
+  function switchPage(p){
+    PAGE = p;
+    Array.prototype.forEach.call(document.querySelectorAll(".ptab"), function(t){
+      if(t.getAttribute("data-page")===p){ t.classList.add("on"); } else { t.classList.remove("on"); }
+    });
+    $("page-case").classList.toggle("hide", p!=="case");
+    $("page-swimlane").classList.toggle("hide", p!=="swimlane");
+    $("hisTitle").textContent = (p==="swimlane") ? "最近生成的泳道图" : "最近生成记录";
+    HIS.page = 1;
+    loadHistory(1, p);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".ptab"), function(t){
+    t.addEventListener("click", function(){ switchPage(t.getAttribute("data-page")); });
+  });
+
+  function pagerHTML(total, pages){
+    if(pages <= 1){
+      return '<div class="muted" style="margin-top:10px;font-size:12px">共 '+total+' 条</div>';
+    }
+    var btn = function(p, label, dis){
+      return '<button '+(dis?'disabled ':'')+'data-pg="'+p+'" style="padding:5px 12px;font-size:12.5px;'
+        + (dis?'opacity:.45;cursor:default;':'') + '">'+label+'</button>';
+    };
+    return '<div id="pager" style="margin-top:12px;display:flex;align-items:center;gap:12px;font-size:12.5px">'
+      + btn(HIS.page-1, '上一页', HIS.page<=1)
+      + '<span class="muted">第 '+HIS.page+' / '+pages+' 页 · 共 '+total+' 条</span>'
+      + btn(HIS.page+1, '下一页', HIS.page>=pages)
+      + '</div>';
+  }
+
+  function bindPager(){
+    var pg = document.getElementById("pager");
+    if(!pg) return;
+    pg.addEventListener("click", function(e){
+      var b = e.target.closest("[data-pg]");
+      if(!b || b.disabled) return;
+      loadHistory(parseInt(b.getAttribute("data-pg"), 10), PAGE);
+    });
+  }
+
+  function loadHistory(page, kind){
+    kind = kind || PAGE;
+    if(page) HIS.page = page;
+    fetch("/api/history?page="+HIS.page+"&page_size="+HIS.size+"&kind="+kind).then(function(r){ return r.json(); }).then(function(d){
+      var items = d.items || [];
+      var total = d.total || 0, pages = d.pages || 1;
+      if(d.retention_hours){
+        $("retNote").textContent = "（成品保留 "+d.retention_hours+" 小时，过期后自动失效）";
+      }
+      if(!items.length){
+        $("historyBody").innerHTML = '<span class="muted">'+(total?'本页没有记录':'还没有记录')+'</span>' + pagerHTML(total, pages);
+        bindPager(); return;
+      }
+      var c1 = (kind==="swimlane") ? "泳道" : "模块";
+      var c2 = (kind==="swimlane") ? "节点" : "用例";
+      var rows = items.map(function(x){
+        var ok = x.status === "done";
+        var dead = !!x.expired;
+        var when = (x.ts||"").replace("T"," ").slice(0,16).replace(/:$/,"");
+        try{
+          var dt = new Date(x.ts);
+          // toLocaleString 出来的秒要截掉，否则 slice 会把冒号留在末尾
+          when = dt.toLocaleString("zh-CN",{hour12:false}).replace(/:\d{2}$/,"");
+        }catch(e){}
+        var dl;
+        if(dead){
+          dl = '<span class="muted" title="超过 12 小时保留期，产物已自动删除">已失效</span>';
+        } else if(!ok){
+          dl = '<span class="muted">—</span>';
+        } else if(x.downloadable){
+          var id = encodeURIComponent(x.id);
+          var ext = (x.kind==="swimlane") ? "html" : "xmind";
+          dl = '<a href="/download/'+id+'.'+ext+'" '
+             + 'style="color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor">下载</a>';
+        } else {
+          dl = '<span class="muted" title="产物文件不存在，已失效">已失效</span>';
+        }
+        var st;
+        if(dead){ st = '<span class="muted">已失效</span>'; }
+        else { st = ok ? '<span style="color:var(--accent)">成功</span>' : '<span style="color:var(--danger)">失败</span>'; }
+        return '<tr>'
+          + '<td style="white-space:nowrap;color:var(--muted)">'+esc(when)+'</td>'
+          + '<td>'+esc(x.title||"—")+'</td>'
+          + '<td style="text-align:right">'+(ok?x.modules:"—")+'</td>'
+          + '<td style="text-align:right">'+(ok?x.cases:"—")+'</td>'
+          + '<td>'+(x.del_verified?'<span class="chip" style="font-size:11px;padding:2px 8px">已校验 '+x.del_count+'</span>':'<span class="chip bad" style="font-size:11px;padding:2px 8px">未校验</span>')+'</td>'
+          + '<td>'+st+'</td>'
+          + '<td style="text-align:right">'+dl+'</td>'
+          + '</tr>';
+      }).join("");
+      $("historyBody").innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+        + '<thead><tr style="color:var(--muted);text-align:left">'
+        + '<th style="padding:6px 4px;font-weight:500">时间</th>'
+        + '<th style="padding:6px 4px;font-weight:500">文件</th>'
+        + '<th style="padding:6px 4px;font-weight:500;text-align:right">'+c1+'</th>'
+        + '<th style="padding:6px 4px;font-weight:500;text-align:right">'+c2+'</th>'
+        + '<th style="padding:6px 4px;font-weight:500">删除线</th>'
+        + '<th style="padding:6px 4px;font-weight:500">状态</th>'
+        + '<th style="padding:6px 4px;font-weight:500;text-align:right">成品</th>'
+        + '</tr></thead><tbody>' + rows + '</tbody></table>'
+        + pagerHTML(total, pages)
+        + '<div class="muted" style="margin-top:8px;font-size:12px">成品在服务端保留 12 小时，过期后状态显示「已失效」且不再提供下载。</div>';
+      bindPager();
+    }).catch(function(){ $("historyBody").innerHTML='<span class="muted">读取失败</span>'; });
+  }
+
+  function renderSpec(list){
+    $("specList").innerHTML = list.map(function(x){
+      return '<li><span class="k">'+esc(x.k)+'</span><span class="v">'+esc(x.v)+'</span></li>';
+    }).join("");
+  }
+
+  // ---------- 登录
+  function doLogin(){
+    var u=$("u").value.trim(), p=$("p").value;
+    $("loginErr").textContent="";
+    if(!u||!p){ $("loginErr").textContent="账号和密码都要填"; return; }
+    $("loginBtn").disabled=true; $("loginBtn").textContent="验证中…";
+    fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username:u,password:p})})
+      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        $("loginBtn").disabled=false; $("loginBtn").textContent="进入";
+        if(o.s===200){ $("p").value=""; showApp(); }
+        else { $("loginErr").textContent = o.j.error || "登录失败"; }
+      })
+      .catch(function(){ $("loginBtn").disabled=false; $("loginBtn").textContent="进入"; $("loginErr").textContent="网络错误"; });
+  }
+  $("loginBtn").addEventListener("click", doLogin);
+  $("p").addEventListener("keydown", function(e){ if(e.key==="Enter") doLogin(); });
+  $("u").addEventListener("keydown", function(e){ if(e.key==="Enter") $("p").focus(); });
+  $("logout").addEventListener("click", function(){
+    fetch("/api/logout",{method:"POST"}).then(function(){ location.reload(); });
+  });
+
+  // ---------- Tab
+  Array.prototype.forEach.call(document.querySelectorAll('.tab[data-pane]'), function(t){
+    t.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.tab[data-pane]'), function(x){ x.classList.remove("on"); });
+      Array.prototype.forEach.call(document.querySelectorAll('.pane[id^="pane-"]'), function(x){ x.classList.remove("on"); });
+      t.classList.add("on");
+      $("pane-"+t.dataset.pane).classList.add("on");
+    });
+  });
+
+  // 泳道图页自己的输入方式 tab（与用例页的那组互不干扰）
+  Array.prototype.forEach.call(document.querySelectorAll('.tab[data-swpane]'), function(t){
+    t.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.tab[data-swpane]'), function(x){ x.classList.remove("on"); });
+      Array.prototype.forEach.call(document.querySelectorAll('.pane[id^="swpane-"]'), function(x){ x.classList.remove("on"); });
+      t.classList.add("on");
+      $("swpane-"+t.dataset.swpane).classList.add("on");
+    });
+  });
+
+  // ---------- 富文本粘贴：识别删除线
+  function isStruck(el){
+    var tag = el.tagName;
+    if(tag==="S"||tag==="DEL"||tag==="STRIKE") return true;
+    var st = el.getAttribute && el.getAttribute("style");
+    if(st && /text-decoration[^;]*line-through/i.test(st)) return true;
+    // 有些编辑器用 class 表达删除线，没见过就漏，这里兜一层
+    var cls = (el.getAttribute && el.getAttribute("class")) || "";
+    if(cls && /(^|[\s_-])(del|strike|struck|deleted|line-?through)([\s_-]|$)/i.test(cls)) return true;
+    return false;
+  }
+  function walk(node, out){
+    if(node.nodeType===3){ out.push(node.nodeValue); return; }
+    if(node.nodeType!==1) return;
+    var tag=node.tagName;
+    if(tag==="SCRIPT"||tag==="STYLE"||tag==="HEAD") return;
+    if(tag==="BR"){ out.push("\n"); return; }
+    if(isStruck(node)){
+      var t=(node.textContent||"").replace(/\s+/g," ").trim();
+      if(t) out.push("[DEL]"+t+"[/DEL]");
+      return;
+    }
+    if(tag==="TR"){
+      var cells=[];
+      Array.prototype.forEach.call(node.children||[], function(td){
+        var c=[]; walk(td,c);
+        var s=c.join("").replace(/\s+/g," ").trim();
+        if(s) cells.push(s);
+      });
+      if(cells.length) out.push("\n"+cells.join(" | ")+"\n");
+      return;
+    }
+    var block=/^(P|DIV|LI|UL|OL|H[1-6]|TABLE|TBODY|SECTION|ARTICLE)$/.test(tag);
+    if(block) out.push("\n");
+    Array.prototype.forEach.call(node.childNodes, function(c){ walk(c,out); });
+    if(block) out.push("\n");
+  }
+  function tidy(s){
+    return s.replace(/\u00a0/g," ")
+            .replace(/[ \t]+\n/g,"\n")
+            .replace(/\n{3,}/g,"\n\n")
+            .replace(/^[\s\n]+|[\s\n]+$/g,"");
+  }
+  function countDel(s){ var m=s.match(/\[DEL\]/g); return m?m.length:0; }
+
+  $("pastebox").addEventListener("paste", function(e){
+    e.preventDefault();
+    var html = e.clipboardData.getData("text/html");
+    var plain = e.clipboardData.getData("text/plain") || "";
+    var text="", delCount=0, verified=false;
+
+    if(html){
+      var doc = new DOMParser().parseFromString(html,"text/html");
+      var out=[]; walk(doc.body, out);
+      text = tidy(out.join(""));
+      delCount = countDel(text);
+      verified = true;
+      $("pastebox").textContent = text;
+    } else {
+      text = tidy(plain);
+      // 纯文本粘贴里没法判定删除线，看看有没有残留样式标记
+      $("pastebox").textContent = text;
+      verified = false;
+      delCount = 0;
+    }
+
+    S.text=text; S.source="paste"; S.delVerified=verified; S.delCount=delCount;
+    var st=$("pasteStat"); st.style.display="";
+    if(verified){
+      st.className = "chip" + (delCount?"":" ");
+      st.textContent = delCount ? ("已识别删除线 "+delCount+" 处，不会生成用例") : "已识别，本文档无删除线";
+    } else {
+      st.className="chip bad";
+      st.textContent="无法判定删除线（粘贴的是纯文本）";
+      S.delVerified=false;
+    }
+    updateGenHint();
+  });
+
+  $("clearPaste").addEventListener("click", function(){
+    $("pastebox").textContent=""; S.text=""; S.delCount=0;
+    $("pasteStat").style.display="none"; updateGenHint();
+  });
+
+  // ---------- docx 上传
+  $("drop").addEventListener("click", function(){ $("file").click(); });
+  $("drop").addEventListener("dragover", function(e){ e.preventDefault(); });
+  $("drop").addEventListener("drop", function(e){
+    e.preventDefault();
+    if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  $("file").addEventListener("change", function(e){
+    if(e.target.files.length) handleFile(e.target.files[0]);
+  });
+
+  function handleFile(f){
+    if(!/\.docx$/i.test(f.name)){ alert("只接受 .docx。PDF 会丢删除线，请改用 docx 或复制粘贴。"); return; }
+    if(f.size > 20*1024*1024){ alert("文件超过 20MB"); return; }
+    var st=$("docxStat"); st.style.display=""; st.className="chip"; st.textContent="解析中…";
+    fetch("/api/parse-docx",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:f})
+      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        if(o.s!==200){ st.className="chip bad"; st.textContent=o.j.error||"解析失败"; return; }
+        S.text=o.j.text; S.source="docx"; S.delVerified=true; S.delCount=o.j.del_count||0;
+        st.className = "chip";
+        st.textContent = "已解析 "+f.name+"，"+(S.delCount?("发现删除线 "+S.delCount+" 段"):"无删除线")+"，共 "+o.j.chars+" 字";
+        updateGenHint();
+      })
+      .catch(function(){ st.className="chip bad"; st.textContent="上传失败"; });
+  }
+
+  // ---------- 纯文本
+  $("plain").addEventListener("input", function(){
+    S.text=this.value; S.source="plain"; S.delVerified=false; S.delCount=countDel(this.value);
+    updateGenHint();
+  });
+
+  function updateGenHint(){
+    var n=(S.text||"").length;
+    var h=$("genHint");
+    if(!n){ h.textContent=""; return; }
+    if(/^https?:\/\/\S+$/.test(S.text.trim())){
+      h.textContent="看着是个链接 —— 服务端不代读飞书链接，请把正文复制过来。";
+    } else {
+      h.textContent = "已就绪 "+n+" 字"+(S.delVerified?"（删除线已校验）":"（删除线未校验）");
+    }
+  }
+
+  // ---------- 生成
+  $("genBtn").addEventListener("click", function(){
+    var t=(S.text||"").trim();
+    if(t.length<20){ alert("正文太短，先把 PRD 内容放进来"); return; }
+    if(/^https?:\/\/\S+$/.test(t)){ alert("这是一条链接。请在飞书里全选复制正文后粘贴，或上传 docx。"); return; }
+
+    $("genBtn").disabled=true; $("genBtn").textContent="生成中…";
+    $("resultCard").classList.remove("hide");
+    $("resultBody").innerHTML='<div class="banner warn">模型正在读文档、按规范拆用例：短文档约 1 分钟，长 PRD 可能 2–3 分钟。页面别关，结果也会留在下面的记录里。</div>';
+
+    fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:t,source:S.source,del_verified:S.delVerified,del_count:S.delCount})})
+      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        if(o.s!==200){ throw new Error(o.j.error||"提交失败"); }
+        S.jobId=o.j.job_id;
+        poll();
+      })
+      .catch(function(e){
+        $("genBtn").disabled=false; $("genBtn").textContent="生成用例";
+        $("resultBody").innerHTML='<div class="banner bad">'+esc(e.message)+'</div>';
+      });
+  });
+
+  function poll(){
+    if(S.timer) clearTimeout(S.timer);
+    fetch("/api/job/"+S.jobId).then(function(r){ return r.json(); }).then(function(j){
+      if(j.status==="running"){ S.timer=setTimeout(poll,2000); return; }
+      $("genBtn").disabled=false; $("genBtn").textContent="生成用例";
+      if(j.status==="error"){
+        $("resultBody").innerHTML='<div class="banner bad">生成失败：'+esc(j.error)+'</div>';
+        return;
+      }
+      renderResult(j);
+      loadHistory(1, "case");
+    }).catch(function(){ S.timer=setTimeout(poll,3000); });
+  }
+
+  function renderResult(j){
+    var t=j.tree||{}, mods=t.modules||[];
+    var nCases=(j.stats&&j.stats.cases)||0, nMods=(j.stats&&j.stats.modules)||0;
+    var pc={P0:0,P1:0,P2:0};
+    mods.forEach(function(m){ (m.children||[]).forEach(function(s){ (s.cases||[]).forEach(function(c){
+      var o=(typeof c==="string")?{}:c, pr=/^P[012]$/.test(o.priority||"")?o.priority:"";
+      if(pr) pc[pr]++;
+    }); }); });
+    var pcTxt = (pc.P0+pc.P1+pc.P2) ? (" · P0 "+pc.P0+" / P1 "+pc.P1+" / P2 "+pc.P2) : "";
+    var head='<div class="row" style="justify-content:space-between;margin-bottom:12px">'
+      + '<div><b>'+esc(t.title||"测试用例")+'</b> <span class="muted">'+nMods+' 个模块 / '+nCases+' 条用例'+pcTxt+' · 产物保留 12 小时</span></div>'
+      + '<div class="row">'
+      + '<button class="ghost" id="copyBtn" style="padding:7px 14px;font-size:12.5px">复制文本</button>'
+      + '<button id="dlBtn" style="padding:7px 14px;font-size:12.5px;margin-left:10px">下载 .xmind</button>'
+      + '</div></div>';
+
+    var banner = j.del_verified
+      ? '<div class="banner ok">删除线已校验：识别并剔除了 '+j.del_count+' 段被划掉的内容。</div>'
+      : '<div class="banner bad">本次未验证删除线。如果原文里有划掉的内容，请人工剔除后再用。</div>';
+
+    if(!mods.length){
+      $("resultBody").innerHTML = head + banner + '<div class="banner warn">模型认为这份文档没有可测内容，没有产出用例。检查一下贴进来的是不是正文。</div>';
+      bindResult();
+      return;
+    }
+
+    var html='<div class="tree">';
+    mods.forEach(function(m){
+      html+='<div class="mod">'+esc(m.name||"未命名模块")+'</div>';
+      (m.children||[]).forEach(function(s){
+        html+='<details open><summary class="sub2">'+esc(s.name||"未命名子模块")+'</summary>';
+        (s.cases||[]).forEach(function(c, i){
+          var o = (typeof c==="string") ? {title:c} : c;
+          var pr = /^P[012]$/.test(o.priority||"") ? o.priority : "";
+          html+='<div class="case"><div class="case-t">'+esc((i+1)+". "+(o.title||""))
+              + (pr?'<span class="prio prio-'+pr+'">'+pr+'</span>':'')+'</div>';
+          var chain=[];
+          [["【前置条件】",o.pre],["【步骤】",o.steps],["【预期结果】",o.expect]].forEach(function(r){
+            if(r[1]) chain.push('<span style="display:inline-block;padding:2px 8px;border:1px solid var(--line,#e3e3e3);'
+              + 'border-radius:4px;background:#fbfbfb;margin:2px 0">'+esc(r[0]+r[1])+'</span>');
+          });
+          if(chain.length){
+            html+='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--muted)">'
+              + chain.join('<span style="color:#bbb">→</span>') + '</div>';
+          }
+          html+='</div>';
+        });
+        html+='</details>';
+      });
+    });
+    html+='</div>';
+
+    $("resultBody").innerHTML = head + banner + html;
+    bindResult();
+
+    function bindResult(){
+      var dl=$("dlBtn");
+      if(dl) dl.addEventListener("click", function(){ window.location.href="/download/"+S.jobId+".xmind"; });
+      var cb=$("copyBtn");
+      if(cb) cb.addEventListener("click", function(){
+        var lines=[];
+        lines.push(t.title||"测试用例");
+        mods.forEach(function(m){
+          lines.push("  "+ (m.name||""));
+          (m.children||[]).forEach(function(s){
+            lines.push("    "+ (s.name||""));
+            (s.cases||[]).forEach(function(c){
+              var o=(typeof c==="string")?{title:c}:c;
+              var pr=/^P[012]$/.test(o.priority||"")?o.priority:"";
+              lines.push("      - "+(o.title||"")+(pr?"【"+pr+"】":""));
+              if(o.pre) lines.push("          【前置条件】"+o.pre);
+              if(o.steps) lines.push("          【步骤】"+o.steps);
+              if(o.expect) lines.push("          【预期结果】"+o.expect);
+            });
+          });
+        });
+        navigator.clipboard.writeText(lines.join("\n")).then(function(){
+          cb.textContent="已复制"; setTimeout(function(){ cb.textContent="复制文本"; },1500);
+        });
+      });
+    }
+  }
+
+  // ================= 页面二 · 泳道图 =================
+  function swHint(){
+    var n=(SW.text||"").length, h=$("swHint");
+    if(!n){ h.textContent=""; return; }
+    if(/^https?:\/\/\S+$/.test((SW.text||"").trim())){
+      h.textContent="看着是个链接 —— 服务端不代读飞书链接，请把正文复制过来。";
+      return;
+    }
+    h.textContent = "已就绪 "+n+" 字"+(SW.delVerified?"（删除线已校验）":"（删除线未校验）");
+  }
+
+  $("swPaste").addEventListener("paste", function(e){
+    e.preventDefault();
+    var html = e.clipboardData.getData("text/html");
+    var plain = e.clipboardData.getData("text/plain") || "";
+    var text="", delCount=0, verified=false;
+    if(html){
+      var doc = new DOMParser().parseFromString(html,"text/html");
+      var out=[]; walk(doc.body, out);
+      text = tidy(out.join("")); delCount = countDel(text); verified = true;
+      $("swPaste").textContent = text;
+    } else {
+      text = tidy(plain); $("swPaste").textContent = text; verified = false;
+    }
+    SW.text=text; SW.source="paste"; SW.delVerified=verified; SW.delCount=delCount;
+    var st=$("swStat"); st.style.display="";
+    if(verified){
+      st.className="chip";
+      st.textContent = delCount ? ("已识别删除线 "+delCount+" 处，不会进图") : "已识别，本文档无删除线";
+    } else {
+      st.className="chip bad";
+      st.textContent="无法判定删除线（粘贴的是纯文本）";
+    }
+    swHint();
+  });
+
+  $("swClear").addEventListener("click", function(){
+    $("swPaste").textContent=""; $("swPlain").value="";
+    SW.text=""; SW.source="paste"; SW.delVerified=false; SW.delCount=0;
+    $("swStat").style.display="none"; $("swDocxStat").style.display="none";
+    swHint();
+  });
+
+  $("swDrop").addEventListener("click", function(){ $("swFile").click(); });
+  $("swDrop").addEventListener("dragover", function(e){ e.preventDefault(); });
+  $("swDrop").addEventListener("drop", function(e){
+    e.preventDefault();
+    if(e.dataTransfer.files.length) handleSwFile(e.dataTransfer.files[0]);
+  });
+  $("swFile").addEventListener("change", function(e){
+    if(e.target.files.length) handleSwFile(e.target.files[0]);
+  });
+
+  function handleSwFile(f){
+    if(!/\.docx$/i.test(f.name)){ alert("只接受 .docx。PDF 会丢删除线，请改用 docx 或复制粘贴。"); return; }
+    if(f.size > 20*1024*1024){ alert("文件超过 20MB"); return; }
+    var st=$("swDocxStat"); st.style.display=""; st.className="chip"; st.textContent="解析中…";
+    fetch("/api/parse-docx",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:f})
+      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        if(o.s!==200){ st.className="chip bad"; st.textContent=o.j.error||"解析失败"; return; }
+        SW.text=o.j.text; SW.source="docx"; SW.delVerified=true; SW.delCount=o.j.del_count||0;
+        st.className="chip";
+        st.textContent="已解析 "+f.name+"，"+(SW.delCount?("发现删除线 "+SW.delCount+" 段"):"无删除线")+"，共 "+o.j.chars+" 字";
+        swHint();
+      })
+      .catch(function(){ st.className="chip bad"; st.textContent="上传失败"; });
+  }
+
+  // ---------- 泳道图：纯文本 / 飞书链接
+  $("swPlain").addEventListener("input", function(){
+    SW.text=this.value; SW.source="plain"; SW.delVerified=false; SW.delCount=countDel(this.value);
+    swHint();
+  });
+
+  $("swGenBtn").addEventListener("click", function(){
+    var t=(SW.text||"").trim();
+    if(t.length<20){ alert("正文太短，先把 PRD 内容放进来"); return; }
+    if(/^https?:\/\/\S+$/.test(t)){ alert("这是一条链接。请粘贴正文，或上传 docx。"); return; }
+
+    $("swGenBtn").disabled=true; $("swGenBtn").textContent="生成中…";
+    $("swResultCard").classList.remove("hide");
+    $("swResultBody").innerHTML='<div class="banner warn">模型正在梳理角色、分支与节点：通常 1–3 分钟。页面别关，结果也会留在下面的记录里。</div>';
+
+    fetch("/api/generate-swimlane",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:t,source:SW.source,del_verified:SW.delVerified,del_count:SW.delCount})})
+      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        if(o.s!==200){ throw new Error(o.j.error||"提交失败"); }
+        SW.jobId=o.j.job_id;
+        swPoll();
+      })
+      .catch(function(e){
+        $("swGenBtn").disabled=false; $("swGenBtn").textContent="生成泳道图";
+        $("swResultBody").innerHTML='<div class="banner bad">'+esc(e.message)+'</div>';
+      });
+  });
+
+  function swPoll(){
+    if(SW.timer) clearTimeout(SW.timer);
+    fetch("/api/job/"+SW.jobId).then(function(r){ return r.json(); }).then(function(j){
+      if(j.status==="running"){ SW.timer=setTimeout(swPoll,2000); return; }
+      $("swGenBtn").disabled=false; $("swGenBtn").textContent="生成泳道图";
+      if(j.status==="error"){
+        $("swResultBody").innerHTML='<div class="banner bad">生成失败：'+esc(j.error)+'</div>';
+        loadHistory(1,"swimlane");
+        return;
+      }
+      var t=j.tree||{}, st=j.stats||{};
+      var warns=t.warns||[];
+      var warnHTML = warns.length
+        ? '<div class="banner warn" style="margin-top:12px"><b>需要人工确认的点</b><br>'
+          + warns.map(function(w){ return "· "+esc(w); }).join("<br>") + '</div>'
+        : "";
+      var delBanner = j.del_verified
+        ? '<div class="banner ok">删除线已校验：识别并剔除了 '+j.del_count+' 段被划掉的内容。</div>'
+        : '<div class="banner bad">本次未验证删除线。如果原文里有划掉的内容，请人工复核后再用。</div>';
+      $("swResultBody").innerHTML =
+        '<div class="row" style="justify-content:space-between;margin-bottom:12px">'
+        + '<div><b>'+esc(t.title||"业务流程泳道图")+'</b> <span class="muted">'
+        + (st.modules||0)+' 条泳道 / '+(st.cases||0)+' 个节点 · 产物保留 12 小时</span></div>'
+        + '<div class="row"><button id="swDlBtn" style="padding:7px 14px;font-size:12.5px">下载 HTML</button></div>'
+        + '</div>'
+        + delBanner
+        + '<iframe src="/view/'+encodeURIComponent(SW.jobId)+'.html" '
+        + 'style="width:100%;height:700px;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:#fff"></iframe>'
+        + warnHTML;
+      $("swDlBtn").addEventListener("click", function(){
+        window.location.href="/download/"+SW.jobId+".html";
+      });
+      loadHistory(1,"swimlane");
+    }).catch(function(){ SW.timer=setTimeout(swPoll,3000); });
+  }
+})();
+</script>
+</body>
+</html>

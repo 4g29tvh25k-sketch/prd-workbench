@@ -1,0 +1,19 @@
+# 运行期数据（产物、数据库、密钥）
+data/
+*.db
+secret.key
+bridge_token.txt
+
+# 本地配置与黑名单（含敏感词，永不提交）
+.env
+denylist.txt
+
+# Python
+__pycache__/
+*.pyc
+
+# 构建产物
+dist/
+*.zip
+__pycache__/
+data/
