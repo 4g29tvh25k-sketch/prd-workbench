@@ -77,6 +77,7 @@ LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "deepseek-chat")
 # 推理档位 fixed=max（用户 2026-11-30 指定）。可用 low/high/max，默认 high。
 REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", "max")
+VISION_MODEL = os.environ.get("LLM_VISION_MODEL", "")   # 留空则不读图
 USERNAME = os.environ.get("CG_USER", "tester")
 PASSWORD_HASH = os.environ.get("CG_PASSWORD_HASH", "")
 MAX_INPUT_CHARS = 60000
@@ -620,16 +621,38 @@ def build_xmind(tree: dict) -> bytes:
 
 # ---------------------------------------------------------------- LLM 调用
 
+def chat_endpoint(base: str) -> str:
+    """把用户填的 base_url 归一成 chat/completions 地址。
+
+    允许三种写法：https://host、https://host/、https://host/v1，结果都是 host/v1/chat/completions。
+    """
+    b = (base or "").rstrip("/")
+    if b.endswith("/chat/completions"):
+        return b
+    if re.search(r"/v\d+$", b):          # 已经写到版本号，如 /v1、/v4
+        return b + "/chat/completions"
+    return b + "/v1/chat/completions"
+
+
 def call_llm(user_content: str, system_prompt: str | None = None,
-             max_tokens: int = 16000) -> dict:
+             max_tokens: int = 16000, images: list | None = None) -> dict:
     if not LLM_API_KEY:
         raise RuntimeError("服务端未配置 LLM_API_KEY")
 
+    use_vision = bool(images) and bool(VISION_MODEL)
+    if use_vision:
+        parts = [{"type": "text", "text": user_content[:MAX_INPUT_CHARS]}]
+        for data_url in images[:8]:
+            parts.append({"type": "image_url", "image_url": {"url": data_url}})
+        user_msg = parts
+    else:
+        user_msg = user_content[:MAX_INPUT_CHARS]
+
     payload = {
-        "model": LLM_MODEL,
+        "model": VISION_MODEL if use_vision else LLM_MODEL,
         "messages": [
             {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
-            {"role": "user", "content": user_content[:MAX_INPUT_CHARS]},
+            {"role": "user", "content": user_msg},
         ],
         "temperature": 0.2,
         # max 档推理会吃掉一部分输出预算，上限放到 16000 防止长 PRD 被截断
@@ -638,11 +661,16 @@ def call_llm(user_content: str, system_prompt: str | None = None,
         "response_format": {"type": "json_object"},
     }
     ctx = ssl.create_default_context()
+    endpoint = chat_endpoint(LLM_BASE_URL)
     last_err = None
     for attempt in range(2):
+        if attempt == 1:
+            # 非 OpenAI 官方实现常拒绝这两个字段，降级重试一次
+            payload.pop("reasoning_effort", None)
+            payload.pop("response_format", None)
         try:
             req = urllib.request.Request(
-                LLM_BASE_URL + "/v1/chat/completions",
+                endpoint,
                 data=json.dumps(payload).encode(),
                 headers={
                     "Content-Type": "application/json",
@@ -764,6 +792,17 @@ def _cleanup_loop() -> None:
             print("[warn] cleanup failed:", e, flush=True)
 
 
+def boards_as_data_urls(paths: list) -> list:
+    out = []
+    for fp in paths[:8]:
+        try:
+            with open(fp, "rb") as f:
+                out.append("data:image/png;base64," + base64.b64encode(f.read()).decode())
+        except OSError:
+            continue
+    return out
+
+
 def _run_job(job_id: str, text: str, source: str, del_verified: bool,
              del_count: int, ip: str, user: str, kind: str = "case") -> None:
     t0 = now_ts()
@@ -777,8 +816,13 @@ def _run_job(job_id: str, text: str, source: str, del_verified: bool,
 
         if kind == "swimlane":
             # ---- 泳道图：PRD → 结构化流程 → 自包含 HTML
+            with JOBS_LOCK:
+                board_files = list((JOBS.get(job_id) or {}).get("boards") or [])
+            imgs = []
+            if VISION_MODEL and board_files:
+                imgs = boards_as_data_urls([os.path.join(BOARD_DIR, b) for b in board_files])
             flow, usage = call_llm(text, system_prompt=swimlane_mod.SWIM_SYSTEM_PROMPT,
-                                   max_tokens=12000)
+                                   max_tokens=12000, images=imgs)
             flow = swimlane_mod.normalize(flow)
             path = os.path.join(OUT_DIR, f"{job_id}.html")
             with open(path, "wb") as f:
@@ -1213,7 +1257,8 @@ class Handler(BaseHTTPRequestHandler):
 
             with JOBS_LOCK:
                 JOBS[jid] = {"status": "running", "started": now_ts(),
-                             "user": "ext", "kind": kind, "page_url": page_url}
+                             "user": "ext", "kind": kind, "page_url": page_url,
+                             "boards": saved}
             threading.Thread(
                 target=_run_job,
                 args=(jid, text, "ext", False, 0, self.client_address[0], "ext", kind),

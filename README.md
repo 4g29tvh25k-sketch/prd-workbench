@@ -13,7 +13,7 @@
 | 环节 | 落地方式 |
 |---|---|
 | 读文档 | `.docx` 走 OOXML 精确解析，`w:strike` / `w:dstrike` 标为废弃内容；`.txt` / `.md` / 粘贴文本走前端标记；判不了的输入显式标注"未验证删除线" |
-| 读图 | 画板/流程图截图交视觉模型出结构化描述，作为泳道图骨架的第一来源；未配置视觉模型时省略并在产物里标注 |
+| 读图 | 配置 `LLM_VISION_MODEL` 后，画板截图随泳道图请求一起送多模态模型，作为骨架的第一来源；不配则跳过并在产物里标注"未读图" |
 | 生成用例 | 单次调用同时产出 XMind 2020+ 原生格式（`content.json`）与 XMind 8 兼容格式（`content.xml`）；结构固定为 模块 → 子模块 → 单条用例 → 前置条件/步骤/预期结果 |
 | 生成泳道图 | 先产出 `nodes.json` 契约，再由前端渲染为自包含 HTML；多分支自动分页签，离线可开 |
 | 产物管理 | 保留期默认 12 小时自动清理；单账号口令登录；浏览器插件可走令牌桥接通道 |
@@ -27,7 +27,9 @@ set -a && . ./.env && set +a
 python3 app.py              # 默认 127.0.0.1:3000
 ```
 
-浏览器打开 `http://127.0.0.1:3000`。模型侧只要求兼容 OpenAI 协议，换本地 vLLM、Qwen、GLM 都行，改 `LLM_BASE_URL` 即可。
+浏览器打开 `http://127.0.0.1:3000`。模型侧只要求兼容 OpenAI 协议，换厂商、换本地 vLLM/Ollama 都只改环境变量。
+
+**换自己的模型 API 看 [`docs/byo-model.md`](docs/byo-model.md)**：各厂商填法、base_url 归一规则、四个常见报错的处理方式。
 
 ## 三、配置
 
@@ -35,7 +37,8 @@ python3 app.py              # 默认 127.0.0.1:3000
 |---|---|---|
 | `LLM_API_KEY` | 空 | 只在服务端使用，不下发前端 |
 | `LLM_BASE_URL` | `https://api.deepseek.com` | 任何 OpenAI 兼容端点 |
-| `LLM_MODEL` | `deepseek-chat` | 模型名 |
+| `LLM_MODEL` | `deepseek-chat` | 文本模型名 |
+| `LLM_VISION_MODEL` | 空 | 多模态模型名；留空则泳道图不读图 |
 | `LLM_REASONING_EFFORT` | `max` | 推理档位，非推理模型可忽略 |
 | `CG_USER` / `CG_PASSWORD_HASH` | `tester` / 空 | 单账号；哈希为空则网页登录不可用 |
 | `CG_BIND` / `CG_PORT` | `127.0.0.1` / `3000` | 默认只听本机 |
