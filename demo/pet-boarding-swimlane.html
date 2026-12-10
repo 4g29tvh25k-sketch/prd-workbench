@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宠物寄养预约流程（虚构示例）</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#0f172a;--muted:#64748b;--line:#d7dee8}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:18px 24px 14px}
+header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.5px}
+header p{margin:6px 0 0;font-size:13px;opacity:.88}
+.wrap{max-width:1760px;margin:0 auto;padding:16px 20px 40px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+  padding:9px 14px;font-size:13.5px;font-weight:500;cursor:pointer;transition:.15s}
+.tab:hover{border-color:#2563eb;color:#2563eb}
+.tab.active{background:#2563eb;border-color:#2563eb;color:#fff}
+.hint{color:var(--muted);font-size:12px;margin:0 0 8px}
+.swim-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto;
+  box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.swim{display:flex;position:relative}
+.lane-labels{position:sticky;left:0;z-index:20;background:#f8fafc;border-right:2px solid var(--line);flex:none}
+.lane-label{display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:13px;font-weight:600;color:#fff;padding:6px;line-height:1.3}
+.swim-body{position:relative;flex:none}
+.lane-row{position:absolute;left:0;right:0;border-bottom:1px dashed #e2e8f0}
+.lane-row.alt{background:#fbfdff}
+.edges{position:absolute;inset:0;z-index:5;pointer-events:none}
+.node{position:absolute;width:196px;background:#fff;border:1px solid #dbe3ee;border-radius:9px;
+  box-shadow:0 2px 6px rgba(15,23,42,.08);border-top:3px solid #94a3b8;z-index:10}
+.node.start{border-top-color:#15803d}
+.node.process{border-top-color:#2563eb}
+.node.decision{border-top-color:#b45309}
+.node.end{border-top-color:#0f172a;background:#f8fafc}
+.n-head{display:flex;gap:7px;align-items:center;padding:8px 10px 6px;border-bottom:1px solid #eef2f7}
+.n-step{flex:none;background:#0f172a;color:#fff;font-size:11px;font-weight:700;border-radius:5px;
+  min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.n-title{font-size:13px;font-weight:700;line-height:1.25}
+.n-row{display:flex;gap:7px;padding:6px 10px;font-size:12px;line-height:1.4}
+.n-row .tag{flex:none;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;height:fit-content;margin-top:1px}
+.n-row.pre .tag{background:#dbeafe;color:#1d4ed8}
+.n-row.op .tag{background:#e2e8f0;color:#1e293b}
+.n-row.res .tag{background:#dcfce7;color:#15803d}
+.n-row.pre{color:#1e40af}
+.n-row.op{color:#0f172a}
+.n-row.res{color:#166534}
+.n-row+.n-row{border-top:1px dashed #f1f5f9}
+.warnbox{margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 16px;font-size:13px}
+.warnbox h3{margin:0 0 7px;font-size:13.5px;color:#92400e}
+.warnbox ul{margin:0;padding-left:18px;line-height:1.7;color:#78350f}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+@media(max-width:640px){.wrap{padding:12px}header{padding:14px 16px}.node{width:180px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>宠物寄养预约流程（虚构示例）</h1>
+  <p>由 PRD 自动生成 · 流程从左到右，左侧角色栏固定 · 关键分支请人工复核</p>
+</header>
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <p class="hint" id="hint">流程方向为从左到右；图较宽时可在图内左右滑动。</p>
+  <div class="swim-wrap" id="swimWrap"></div>
+  <div class="warnbox" id="warnBox" style="display:none"></div>
+</div>
+<script>
+var DATA = {"title": "宠物寄养预约流程（虚构示例）", "lanes": [{"name": "客户"}, {"name": "小程序"}, {"name": "门店前台"}, {"name": "护理员"}, {"name": "店长"}], "flows": [{"name": "主流程", "nodes": [{"lane": "客户", "title": "打开预约入口", "pre": "无", "op": "进入寄养预约页", "res": "展示可订日期", "type": "start"}, {"lane": "客户", "title": "选择日期与房型", "pre": "已登录", "op": "选日期、标准间或豪华间", "res": "生成待确认订单", "type": "process"}, {"lane": "小程序", "title": "校验房型余量", "pre": "订单已生成", "op": "比对当日房态", "res": "有房则放行", "type": "process"}, {"lane": "客户", "title": "填写宠物信息", "pre": "房型有余量", "op": "填品种、体重、习性", "res": "信息入库", "type": "process"}, {"lane": "客户", "title": "上传疫苗证明", "pre": "宠物信息已填", "op": "拍照上传接种记录", "res": "进入校验", "type": "process"}, {"lane": "小程序", "title": "校验接种日期", "pre": "已收到照片", "op": "判断是否一年内", "res": "合格或不合格", "type": "decision"}, {"lane": "客户", "title": "支付定金", "pre": "疫苗校验通过", "op": "在线支付定金", "res": "订单锁定房型", "type": "process"}, {"lane": "门店前台", "title": "到店核验", "pre": "订单已锁定", "op": "核对疫苗原件与健康", "res": "合格可入住", "type": "process"}, {"lane": "门店前台", "title": "签署寄养协议", "pre": "核验通过", "op": "双方签署协议", "res": "办理入住", "type": "process"}, {"lane": "护理员", "title": "每日照料记录", "pre": "已入住", "op": "喂食、遛放、记录异常", "res": "健康日报", "type": "process"}, {"lane": "门店前台", "title": "离店结算", "pre": "客户到场接宠", "op": "核对天数与增值服务", "res": "结清尾款", "type": "process"}, {"lane": "客户", "title": "接走宠物", "pre": "尾款已结清", "op": "确认健康状态", "res": "订单完成", "type": "end"}]}, {"name": "疫苗不合格", "nodes": [{"lane": "小程序", "title": "校验接种日期", "pre": "已收到照片", "op": "判断是否一年内", "res": "不合格", "type": "start"}, {"lane": "门店前台", "title": "拒绝入住", "pre": "疫苗不合格", "op": "说明原因并登记", "res": "不办理入住", "type": "process"}, {"lane": "门店前台", "title": "定金原路退回", "pre": "已支付定金", "op": "发起退款", "res": "客户收到退款", "type": "process"}, {"lane": "客户", "title": "结束", "pre": "退款到账", "op": "无", "res": "流程关闭", "type": "end"}]}, {"name": "超期未接", "nodes": [{"lane": "门店前台", "title": "核对离店日期", "pre": "预约日已过", "op": "联系客户确认", "res": "判断是否超期", "type": "start"}, {"lane": "护理员", "title": "继续照料", "pre": "客户未接走", "op": "按日常照料执行", "res": "产生额外天数", "type": "process"}, {"lane": "门店前台", "title": "按日计费", "pre": "确认超期", "op": "登记超期天数", "res": "生成超期费用", "type": "process"}, {"lane": "店长", "title": "超三天介入", "pre": "超期超过三天", "op": "评估处置方案", "res": "给出处理意见", "type": "process"}, {"lane": "客户", "title": "接走宠物", "pre": "费用结清", "op": "确认状态", "res": "流程关闭", "type": "end"}]}], "warns": ["定金比例不一致：2.3 节写 30%，5.1 节写 20%", "尾款结算时点不一致：正文写离店当天，附流程图写在办理离店之后", "超期寄养费缺少单价与计算口径"]};
+var COL_W = 216, NODE_W = 196, ROW_H = 206, LABEL_W = 104, PAD_T = 16, ANCHOR = 78;
+var COLORS = ["#1e3a5f", "#2c5282", "#3a6ea5", "#4a7ba7", "#2f4b6e", "#557a9e", "#3d5a80", "#6b8299"];
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function laneColor(i){ return COLORS[i % COLORS.length]; }
+
+function renderFlow(idx){
+  var flows = DATA.flows || [];
+  var lanes = DATA.lanes || [];
+  if(!flows.length){ document.getElementById('swimWrap').innerHTML = '<div class="empty">没有解析到流程节点</div>'; return; }
+  var f = flows[idx] || flows[0];
+  var nodes = f.nodes || [];
+
+  var li = {};
+  lanes.forEach(function(l, i){ li[l.name] = i; });
+
+  var H = Math.max(lanes.length * ROW_H + PAD_T * 2, 260);
+  var bodyW = Math.max(nodes.length * COL_W + 40, 760);
+  var W = LABEL_W + bodyW;
+
+  var h = '<div class="swim" style="width:' + W + 'px;height:' + H + 'px">';
+  h += '<div class="lane-labels" style="width:' + LABEL_W + 'px;height:' + H + 'px">';
+  lanes.forEach(function(l, i){
+    h += '<div class="lane-label" style="height:' + ROW_H + 'px;background:' + laneColor(i) + '">' + esc(l.name) + '</div>';
+  });
+  h += '</div>';
+
+  h += '<div class="swim-body" style="width:' + bodyW + 'px;height:' + H + 'px">';
+  lanes.forEach(function(l, i){
+    h += '<div class="lane-row' + (i % 2 ? ' alt' : '') + '" style="top:' + (PAD_T + i * ROW_H) + 'px;height:' + ROW_H + 'px"></div>';
+  });
+
+  // 连线
+  var svg = '<svg class="edges" width="' + bodyW + '" height="' + H + '">';
+  svg += '<defs><marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">' +
+         '<path d="M0,0 L0,6 L8,3 z" fill="#94a3b8"/></marker></defs>';
+  for(var i = 0; i < nodes.length - 1; i++){
+    var a = nodes[i], b = nodes[i + 1];
+    var ra = li[a.lane], rb = li[b.lane];
+    if(ra === undefined) ra = 0;
+    if(rb === undefined) rb = 0;
+    var y1 = PAD_T + ra * ROW_H + ANCHOR;
+    var y2 = PAD_T + rb * ROW_H + ANCHOR;
+    var x1 = i * COL_W + 14 + NODE_W;
+    var x2 = (i + 1) * COL_W + 14;
+    var mx = (x1 + x2) / 2;
+    var d = (Math.abs(y1 - y2) < 2)
+      ? 'M' + x1 + ' ' + y1 + ' H' + x2
+      : 'M' + x1 + ' ' + y1 + ' H' + mx + ' V' + y2 + ' H' + x2;
+    svg += '<path d="' + d + '" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arw)"/>';
+  }
+  svg += '</svg>';
+  h += svg;
+
+  // 节点
+  nodes.forEach(function(n, i){
+    var row = li[n.lane];
+    if(row === undefined) row = 0;
+    var left = i * COL_W + 14;
+    var top = PAD_T + row * ROW_H + 10;
+    var t = (n.type || 'process');
+    h += '<div class="node ' + esc(t) + '" style="left:' + left + 'px;top:' + top + 'px">';
+    h += '<div class="n-head"><span class="n-step">' + (i + 1) + '</span><span class="n-title">' + esc(n.title || '') + '</span></div>';
+    if(n.pre) h += '<div class="n-row pre"><span class="tag">前置</span><span>' + esc(n.pre) + '</span></div>';
+    if(n.op)  h += '<div class="n-row op"><span class="tag">操作</span><span>' + esc(n.op) + '</span></div>';
+    if(n.res) h += '<div class="n-row res"><span class="tag">结果</span><span>' + esc(n.res) + '</span></div>';
+    h += '</div>';
+  });
+
+  h += '</div></div>';
+  document.getElementById('swimWrap').innerHTML = h;
+}
+
+function boot(){
+  var flows = DATA.flows || [];
+  var tabs = document.getElementById('tabs');
+  if(flows.length > 1){
+    flows.forEach(function(f, i){
+      var d = document.createElement('div');
+      d.className = 'tab' + (i === 0 ? ' active' : '');
+      d.textContent = f.name || ('分支' + (i + 1));
+      d.onclick = function(){
+        [].forEach.call(tabs.children, function(x){ x.classList.remove('active'); });
+        d.classList.add('active');
+        renderFlow(i);
+      };
+      tabs.appendChild(d);
+    });
+  } else {
+    tabs.style.display = 'none';
+  }
+  renderFlow(0);
+
+  var warns = DATA.warns || [];
+  if(warns.length){
+    var w = document.getElementById('warnBox');
+    w.style.display = 'block';
+    w.innerHTML = '<h3>需要人工确认</h3><ul>' +
+      warns.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  }
+}
+boot();
+</script>
+</body>
+</html>
